@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { seedDatabase, resetDatabase } from "./seed";
 import { geocodeAddress, getRoadMatrix, getRoadPolyline } from "./osm-client";
 import { optimizeRouteWithBenchmark } from "./ai-optimizer";
+import { optimizeHeterogeneousFleet, HETEROGENEOUS_FLEET } from "./spid-optimizer";
 import { wsManager } from "./websocket";
 import {
   generateToken,
@@ -251,15 +252,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/optimize/apply", async (req, res) => {
     try {
-      const { orderedOrderIds, strategy = "ai_dynamic" } = req.body;
-      if (!Array.isArray(orderedOrderIds) || orderedOrderIds.length === 0) {
-        return res.status(400).json({ message: "orderedOrderIds array is required" });
+      const { orderedOrderIds, driver1Orders, driver2Orders, strategy = "spid_tw_plus" } = req.body;
+
+      // Handle multi-driver updates (including ejections)
+      if (Array.isArray(driver1Orders)) {
+        for (let i = 0; i < driver1Orders.length; i++) {
+          await storage.updateOrder(driver1Orders[i], { sequenceOrder: i + 1, driverId: "driver1" });
+        }
       }
 
-      // Update sequence orders in storage
-      for (let i = 0; i < orderedOrderIds.length; i++) {
-        const orderId = orderedOrderIds[i];
-        await storage.updateOrder(orderId, { sequenceOrder: i + 1 });
+      if (Array.isArray(driver2Orders)) {
+        for (let i = 0; i < driver2Orders.length; i++) {
+          await storage.updateOrder(driver2Orders[i], { sequenceOrder: i + 1, driverId: "driver2" });
+        }
+      }
+
+      // Legacy single-array fallback
+      if (Array.isArray(orderedOrderIds) && !driver1Orders && !driver2Orders) {
+        for (let i = 0; i < orderedOrderIds.length; i++) {
+          await storage.updateOrder(orderedOrderIds[i], { sequenceOrder: i + 1 });
+        }
       }
 
       const updatedOrders = await storage.getOrders();
@@ -270,6 +282,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         data: {
           strategy,
           orderedOrderIds,
+          driver1Orders,
+          driver2Orders,
           timestamp: new Date().toISOString(),
         },
       });
@@ -281,6 +295,94 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("[AI Optimize] Apply sequence failed:", error);
       return res.status(500).json({ message: "Failed to apply sequence" });
+    }
+  });
+
+  // Dedicated SPID-TW+ Heterogeneous Multi-Driver Endpoint
+  app.post("/api/optimize/spid", async (req, res) => {
+    try {
+      const { urgentOrderId, urgentOrder } = req.body;
+
+      // 1. Resolve Driver 1 and Driver 2 Live Telemetry
+      const [d1Telemetry, d2Telemetry] = await Promise.all([
+        storage.getDriverTelemetry("driver1"),
+        storage.getDriverTelemetry("driver2"),
+      ]);
+
+      const driver1Location = d1Telemetry
+        ? { lat: d1Telemetry.lat, lng: d1Telemetry.lng }
+        : { lat: 13.0382, lng: 80.2466 }; // Teynampet default
+
+      const driver2Location = d2Telemetry
+        ? { lat: d2Telemetry.lat, lng: d2Telemetry.lng }
+        : { lat: 13.0067, lng: 80.2575 }; // Mylapore default
+
+      // 2. Fetch all orders
+      const orders = await storage.getOrders();
+
+      // 3. Resolve Urgent Order
+      let targetUrgentOrder = urgentOrder;
+      if (!targetUrgentOrder && urgentOrderId) {
+        targetUrgentOrder = orders.find((o) => o.id === urgentOrderId);
+      }
+
+      // 4. Run Full SPID-TW+ Multi-Vehicle Optimization & 4-Way Benchmark
+      const result = await optimizeHeterogeneousFleet(
+        driver1Location,
+        driver2Location,
+        orders,
+        targetUrgentOrder
+      );
+
+      return res.json(result);
+    } catch (error) {
+      console.error("[SPID-TW+ Optimize] Optimization failed:", error);
+      return res.status(500).json({ message: "SPID-TW+ optimization failed", error: String(error) });
+    }
+  });
+
+  // Fleet Drivers Roster & Status Endpoint
+  app.get("/api/fleet/drivers", async (_req, res) => {
+    try {
+      const [d1Telemetry, d2Telemetry, allOrders] = await Promise.all([
+        storage.getDriverTelemetry("driver1"),
+        storage.getDriverTelemetry("driver2"),
+        storage.getOrders(),
+      ]);
+
+      const d1ActiveCount = allOrders.filter(
+        (o) => o.driverId === "driver1" && o.status !== "completed"
+      ).length;
+      const d2ActiveCount = allOrders.filter(
+        (o) => o.driverId === "driver2" && o.status !== "completed"
+      ).length;
+
+      const drivers = [
+        {
+          ...HETEROGENEOUS_FLEET.driver1,
+          telemetry: d1Telemetry || {
+            lat: 13.0382,
+            lng: 80.2466,
+            speed: 28.0,
+            status: "en_route",
+          },
+          activeStops: d1ActiveCount,
+        },
+        {
+          ...HETEROGENEOUS_FLEET.driver2,
+          telemetry: d2Telemetry || {
+            lat: 13.0067,
+            lng: 80.2575,
+            speed: 35.0,
+            status: "en_route",
+          },
+          activeStops: d2ActiveCount,
+        },
+      ];
+
+      return res.json({ drivers });
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch fleet drivers" });
     }
   });
 
@@ -393,3 +495,4 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
   return httpServer;
 }
+

@@ -34,22 +34,6 @@ export const initialStops = [
     phone: "+91 94440 67890",
   },
   {
-    id: "ORD-3003",
-    customerName: "Meena Venkatesh",
-    address: "5, Besant Nagar 3rd Cross, Chennai 600090",
-    lat: 13.0002,
-    lng: 80.2668,
-    status: "upcoming",
-    isUrgent: false,
-    packageId: "PKG-55103",
-    weight: "1.8 kg",
-    timeWindow: "12:00 PM - 1:00 PM",
-    deadline: "1:00 PM TODAY",
-    sequenceOrder: 3,
-    driverId: "driver1",
-    phone: "+91 98765 11223",
-  },
-  {
     id: "ORD-3004",
     customerName: "Senthil Murugan",
     address: "303, Velachery Main Road, Chennai 600042",
@@ -61,9 +45,25 @@ export const initialStops = [
     weight: "3.2 kg",
     timeWindow: "1:00 PM - 2:00 PM",
     deadline: "2:00 PM TODAY",
-    sequenceOrder: 4,
+    sequenceOrder: 3,
     driverId: "driver1",
     phone: "+91 98401 55667",
+  },
+  {
+    id: "ORD-3003",
+    customerName: "Meena Venkatesh",
+    address: "5, Besant Nagar 3rd Cross, Chennai 600090",
+    lat: 13.0002,
+    lng: 80.2668,
+    status: "en_route",
+    isUrgent: false,
+    packageId: "PKG-55103",
+    weight: "1.8 kg",
+    timeWindow: "10:30 AM - 11:30 AM",
+    deadline: "11:30 AM TODAY",
+    sequenceOrder: 1,
+    driverId: "driver2",
+    phone: "+91 98765 11223",
   },
   {
     id: "ORD-3005",
@@ -75,10 +75,10 @@ export const initialStops = [
     isUrgent: false,
     packageId: "PKG-55105",
     weight: "4.0 kg",
-    timeWindow: "2:00 PM - 3:00 PM",
-    deadline: "3:00 PM TODAY",
-    sequenceOrder: 5,
-    driverId: "driver1",
+    timeWindow: "12:00 PM - 1:00 PM",
+    deadline: "1:00 PM TODAY",
+    sequenceOrder: 2,
+    driverId: "driver2",
     phone: "+91 98840 99001",
   },
 ];
@@ -91,7 +91,7 @@ export async function seedDatabase() {
   // 1. Seed Accounts
   const existingDriver = await storage.getUserByUsername("driver1");
   if (!existingDriver) {
-    console.log("Creating default Driver account (driver1)...");
+    console.log("Creating default Driver 1 account (driver1 - Kumar / Tata Ace EV)...");
     await storage.createUser({
       username: "driver1",
       password: "driver123",
@@ -100,10 +100,28 @@ export async function seedDatabase() {
       companyName: "FleetDrive Urban Logistics",
       employeeId: "FD-7701",
       vehicleNo: "TN 07 BK 4521",
-      vehicleType: "Tata Ace EV",
+      vehicleType: "Tata Ace EV (Electric Van)",
       fuelType: "Electric",
-      capacity: "1000 kg",
+      capacity: "8 pkgs (1000 kg)",
       phoneNo: "+91 98410 99887",
+    });
+  }
+
+  const existingDriver2 = await storage.getUserByUsername("driver2");
+  if (!existingDriver2) {
+    console.log("Creating default Driver 2 account (driver2 - Rajesh / Ather Cargo EV)...");
+    await storage.createUser({
+      username: "driver2",
+      password: "driver123",
+      name: "Rajesh",
+      role: "driver",
+      companyName: "FleetDrive Express",
+      employeeId: "FD-8802",
+      vehicleNo: "TN 09 CZ 8812",
+      vehicleType: "Ather Cargo EV (Two-Wheeler)",
+      fuelType: "Electric",
+      capacity: "3 pkgs (150 kg)",
+      phoneNo: "+91 94441 55221",
     });
   }
 
@@ -128,7 +146,7 @@ export async function seedDatabase() {
   // 2. Seed Delivery Stops
   const existingOrders = await storage.getOrders();
   if (existingOrders.length === 0) {
-    console.log("Seeding initial Chennai delivery route (5 stops)...");
+    console.log("Seeding initial Chennai delivery routes (5 stops across 2 drivers)...");
     for (const stop of initialStops) {
       await storage.createOrder(stop);
     }
@@ -139,14 +157,25 @@ export async function seedDatabase() {
     driverId: "driver1",
     lat: 13.0382,
     lng: 80.2466,
-    speed: 26.5,
+    speed: 28.0,
     heading: 42,
     status: "en_route",
     lastPing: new Date().toISOString(),
   });
 
+  await storage.updateDriverTelemetry({
+    driverId: "driver2",
+    lat: 13.0067,
+    lng: 80.2575,
+    speed: 35.0,
+    heading: 120,
+    status: "en_route",
+    lastPing: new Date().toISOString(),
+  });
+
   console.log("✅ Seeding completed successfully!");
-  console.log("Driver Login:      username: driver1    | password: driver123");
+  console.log("Driver 1 Login:    username: driver1    | password: driver123 (Tata Ace EV Van)");
+  console.log("Driver 2 Login:    username: driver2    | password: driver123 (Ather Cargo Bike)");
   console.log("Dispatcher Login:  username: dispatcher | password: admin123");
   console.log("=========================================");
 }
@@ -162,8 +191,18 @@ export async function resetDatabase() {
     driverId: "driver1",
     lat: 13.0382,
     lng: 80.2466,
-    speed: 26.5,
+    speed: 28.0,
     heading: 42,
+    status: "en_route",
+    lastPing: new Date().toISOString(),
+  });
+
+  await storage.updateDriverTelemetry({
+    driverId: "driver2",
+    lat: 13.0067,
+    lng: 80.2575,
+    speed: 35.0,
+    heading: 120,
     status: "en_route",
     lastPing: new Date().toISOString(),
   });

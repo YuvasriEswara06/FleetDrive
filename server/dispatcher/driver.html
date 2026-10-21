@@ -62,31 +62,21 @@
       z-index: 50;
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 8px;
+      justify-content: space-between;
+      padding: 0 10px;
     }
     .camera-lens {
       width: 10px;
       height: 10px;
+      background: #111827;
       border-radius: 50%;
-      background: #0f172a;
-      border: 1px solid #1e293b;
+      border: 1.5px solid #1f2937;
     }
-    /* Glass card styles */
     .glass-card {
-      background: rgba(15, 23, 42, 0.75);
+      background: rgba(15, 23, 42, 0.7);
       backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      -webkit-backdrop-filter: blur(12px);
     }
-    /* Pulsing alert animation */
-    @keyframes alertPulse {
-      0%, 100% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.4), inset 0 0 15px rgba(239, 68, 68, 0.2); }
-      50% { box-shadow: 0 0 35px rgba(239, 68, 68, 0.8), inset 0 0 25px rgba(239, 68, 68, 0.4); }
-    }
-    .pulse-urgent {
-      animation: alertPulse 1.4s infinite ease-in-out;
-    }
-    /* Custom scrollbar for driver screen */
     .driver-scroll::-webkit-scrollbar {
       width: 4px;
     }
@@ -99,10 +89,10 @@
 <body class="flex flex-col items-center justify-center p-4">
 
   <!-- Top Helper Guidance for Side-by-Side Verification -->
-  <div class="w-full max-w-4xl flex items-center justify-between mb-4 px-2 text-xs">
+  <div class="w-full max-w-4xl flex flex-col sm:flex-row items-center justify-between mb-3 px-2 text-xs gap-2">
     <div class="flex items-center gap-2">
       <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono font-semibold border border-indigo-500/30">MOBILE EDGE CLIENT</span>
-      <span class="text-slate-400">Connected to FleetDrive RFC 6455 Stream (<code class="text-slate-300">ws://localhost:5000/ws</code>)</span>
+      <span class="text-slate-400">Connected to FleetDrive WebSocket (<code class="text-slate-300">/ws</code>)</span>
     </div>
     <div class="flex items-center gap-3">
       <a href="/dispatcher" target="_blank" class="flex items-center gap-1.5 text-indigo-400 hover:text-indigo-300 transition font-medium">
@@ -116,6 +106,19 @@
     </div>
   </div>
 
+  <!-- Vehicle Simulator Switcher -->
+  <div class="mb-3 flex items-center gap-2">
+    <span class="text-xs text-slate-400 font-mono">Simulate Vehicle:</span>
+    <a id="btnSimD1" href="/driver?id=driver1" class="px-3 py-1 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5">
+      <span>🚚</span>
+      <span>Driver 1: Kumar (Tata Ace EV Van)</span>
+    </a>
+    <a id="btnSimD2" href="/driver?id=driver2" class="px-3 py-1 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5">
+      <span>🛵</span>
+      <span>Driver 2: Rajesh (Ather Cargo EV Bike)</span>
+    </a>
+  </div>
+
   <!-- The Smartphone Mockup Frame -->
   <div class="phone-frame">
     
@@ -127,7 +130,7 @@
 
     <!-- Phone Status Bar -->
     <div class="pt-3 px-7 pb-2 flex items-center justify-between text-[11px] font-semibold text-slate-300 select-none z-40">
-      <span id="statusBarTime">09:41</span>
+      <span id="statusBarTime">10:15</span>
       <div class="flex items-center gap-2">
         <span class="text-[9px] font-mono tracking-tighter px-1 py-0.5 rounded bg-slate-800 text-emerald-400">5G</span>
         <!-- WiFi Icon -->
@@ -146,14 +149,14 @@
           <div class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></div>
           <h1 class="text-sm font-bold text-white tracking-tight">FleetDrive Driver</h1>
         </div>
-        <div class="text-[11px] text-slate-400 font-mono mt-0.5">Kumar · driver1</div>
+        <div id="driverHeaderName" class="text-[11px] text-slate-400 font-mono mt-0.5">Kumar · driver1</div>
       </div>
       <div class="flex flex-col items-end">
         <span id="wsStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           <span>RFC 6455</span>
         </span>
-        <span class="text-[9px] text-slate-400 font-mono mt-0.5">Tata Ace EV · 29 km/h</span>
+        <span id="driverVehicleTag" class="text-[9px] text-slate-400 font-mono mt-0.5">Tata Ace EV · 28 km/h</span>
       </div>
     </div>
 
@@ -163,12 +166,12 @@
       <!-- Current Status Banner -->
       <div class="p-3 rounded-2xl glass-card border border-indigo-500/20 bg-gradient-to-r from-indigo-950/40 to-slate-900 flex items-center justify-between">
         <div>
-          <div class="text-[10px] uppercase font-mono tracking-wider text-indigo-400">Active Shift</div>
-          <div class="text-xs font-semibold text-slate-200 mt-0.5">Chennai Metropolis Hub #2</div>
+          <div class="text-[10px] uppercase font-mono tracking-wider text-indigo-400" id="shiftHubTag">Active Shift &bull; Chennai Hub</div>
+          <div class="text-xs font-semibold text-slate-200 mt-0.5" id="shiftVehicleName">Tata Ace EV</div>
         </div>
         <div class="text-right">
           <div class="text-[10px] font-mono text-slate-400">Route Progress</div>
-          <div id="routeProgressText" class="text-xs font-bold text-emerald-400 font-mono">1 / 5 Delivered</div>
+          <div id="routeProgressText" class="text-xs font-bold text-emerald-400 font-mono">0 / 3 Delivered</div>
         </div>
       </div>
 
@@ -196,22 +199,22 @@
           <div class="flex items-start justify-between">
             <div>
               <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" id="currentStopBadge">STOP #1</span>
-              <h3 id="currentCustomerName" class="text-sm font-bold text-white mt-1.5">Priya S</h3>
-              <p id="currentAddress" class="text-xs text-slate-300 leading-snug mt-0.5">Kasturba Nagar, 1st Cross St, Adyar, Chennai</p>
+              <h3 id="currentCustomerName" class="text-sm font-bold text-white mt-1.5">Priya Lakshmi</h3>
+              <p id="currentAddress" class="text-xs text-slate-300 leading-snug mt-0.5">12, Cenotaph Road, Teynampet, Chennai</p>
             </div>
             <div class="text-right">
               <span class="text-[10px] font-mono text-slate-400">SLA Window</span>
-              <div id="currentTimeWindow" class="text-xs font-mono font-semibold text-emerald-400">10:30 - 11:30 AM</div>
+              <div id="currentTimeWindow" class="text-xs font-mono font-semibold text-emerald-400">10:00 - 11:00 AM</div>
             </div>
           </div>
 
           <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono text-slate-400">
-            <span>Pkg: <span id="currentPkgId" class="text-slate-200">PKG-MED-01 (2.5 kg)</span></span>
+            <span>Pkg: <span id="currentPkgId" class="text-slate-200">PKG-55101 (2.4 kg)</span></span>
             <span class="text-slate-400">ETA: <span class="text-emerald-400 font-bold">12 min</span></span>
           </div>
 
           <!-- Mark Delivered Button (PoD) -->
-          <button id="btnMarkDelivered" onclick="completeCurrentDelivery()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-semibold text-xs shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition">
+          <button id="btnMarkDelivered" onclick="completeCurrentDelivery()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-semibold text-xs shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
             <span>Confirm Delivery & Upload PoD</span>
           </button>
@@ -222,7 +225,7 @@
       <div>
         <div class="text-[10px] uppercase font-mono tracking-wider text-slate-400 mb-1.5 px-1 flex items-center justify-between">
           <span>Scheduled Route Queue</span>
-          <span id="upcomingCount" class="text-slate-400 font-mono">4 Stops Left</span>
+          <span id="upcomingCount" class="text-slate-400 font-mono">2 Stops Left</span>
         </div>
 
         <div id="stopsListContainer" class="space-y-2">
@@ -230,123 +233,119 @@
         </div>
       </div>
 
-      <!-- Telemetry & Live Telemetry Inspector inside phone -->
-      <div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 text-[11px] font-mono space-y-1.5">
-        <div class="flex items-center justify-between text-slate-400">
-          <span>Driver Telemetry GPS:</span>
-          <span id="telemetryStatus" class="text-emerald-400">Broadcasting (4s)</span>
+      <!-- Live GPS Telemetry Status -->
+      <div class="p-3 rounded-xl bg-slate-900/40 border border-slate-800/80 flex items-center justify-between text-[10px] font-mono text-slate-400">
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse"></span>
+          <span>GPS PING: <span id="liveCoords" class="text-slate-200">13.0382°N, 80.2466°E</span></span>
         </div>
-        <div class="flex items-center justify-between text-slate-300">
-          <span>Lat, Lng:</span>
-          <span id="liveCoords" class="text-indigo-400">13.0382°N, 80.2466°E</span>
-        </div>
-        <div class="flex items-center justify-between text-slate-300">
-          <span>Speed & Heading:</span>
-          <span><span id="liveSpeed" class="text-amber-400">32.4</span> km/h · 88° E</span>
-        </div>
+        <div>SPD: <span id="liveSpeed" class="text-white font-bold">28.4</span> km/h</div>
       </div>
 
     </div>
 
-    <!-- Phone Bottom Navigation Bar -->
-    <div class="h-14 bg-slate-950/95 border-t border-slate-800/80 px-6 flex items-center justify-around z-30">
-      <div class="flex flex-col items-center text-indigo-400 cursor-pointer">
+    <!-- Bottom Navigation Bar -->
+    <div class="h-14 border-t border-slate-800/80 bg-slate-900/90 backdrop-blur px-6 flex items-center justify-between z-30">
+      <button class="flex flex-col items-center gap-0.5 text-indigo-400">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-        <span class="text-[9px] font-semibold mt-1">Route</span>
-      </div>
-      <div class="flex flex-col items-center text-slate-400 hover:text-slate-200 cursor-pointer">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-        <span class="text-[9px] font-medium mt-1">Alerts</span>
-      </div>
-      <div class="flex flex-col items-center text-slate-400 hover:text-slate-200 cursor-pointer">
+        <span class="text-[9px] font-semibold">Route</span>
+      </button>
+      <button class="flex flex-col items-center gap-0.5 text-slate-400 hover:text-slate-200">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[9px] font-semibold">History</span>
+      </button>
+      <button class="flex flex-col items-center gap-0.5 text-slate-400 hover:text-slate-200">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-        <span class="text-[9px] font-medium mt-1">Profile</span>
-      </div>
-    </div>
-
-    <!-- Phone Home Indicator Bar -->
-    <div class="py-1.5 flex justify-center bg-slate-950">
-      <div class="w-32 h-1 bg-slate-600 rounded-full"></div>
+        <span class="text-[9px] font-semibold">Profile</span>
+      </button>
     </div>
 
     <!-- ======================================================== -->
-    <!-- URGENT ORDER MODAL OVERLAY (Pulsing Red Priority Modal)   -->
+    <!-- URGENT ORDER DISPATCH MODAL OVERLAY (Edge Alert)         -->
     <!-- ======================================================== -->
-    <div id="urgentModalOverlay" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col justify-end p-4 z-50 transition-all duration-300 hidden">
-      
-      <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-red-500/80 rounded-3xl p-5 shadow-2xl pulse-urgent space-y-4 relative overflow-hidden">
+    <div id="urgentModalOverlay" class="hidden absolute inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex flex-col justify-end p-4 transition-all duration-300">
+      <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-red-500/40 rounded-3xl p-5 shadow-2xl space-y-4 animate-in slide-in-from-bottom">
         
-        <!-- Glowing Top Banner -->
-        <div class="flex items-center justify-between pb-3 border-b border-red-500/30">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
           <div class="flex items-center gap-2">
             <span class="w-3 h-3 rounded-full bg-red-500 animate-ping"></span>
-            <span class="text-xs font-black tracking-wider text-red-400 uppercase font-mono">PRIORITY URGENT DISPATCH</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-red-400">Emergency Dispatch Injected</span>
           </div>
-          <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-red-500/20 text-red-300 border border-red-500/40">30m SLA</span>
+          <span class="text-[10px] font-mono text-slate-400">RFC 6455 PUSH</span>
         </div>
 
-        <!-- Order Information Details -->
-        <div class="space-y-1.5">
-          <div class="text-[10px] font-mono text-slate-400">CENTRAL DISPATCH ASSIGNMENT</div>
-          <h2 id="urgentCustomerTitle" class="text-base font-bold text-white tracking-tight leading-snug">Apollo Hospital Pharmacy</h2>
-          <p id="urgentAddressDesc" class="text-xs text-slate-300 leading-relaxed">Panagal Park, T. Nagar, Chennai</p>
-        </div>
-
-        <!-- AI Insertion Metadata -->
-        <div class="p-3 rounded-xl bg-red-950/30 border border-red-500/30 space-y-1.5 text-xs font-mono">
-          <div class="flex items-center justify-between text-slate-300">
-            <span>Optimal Insertion:</span>
-            <span id="urgentOptimalStopText" class="text-emerald-400 font-bold">Stop #3 (Saves 25.2%)</span>
-          </div>
-          <div class="flex items-center justify-between text-slate-300">
-            <span>Estimated Detour:</span>
-            <span class="text-amber-400">+7 min road duration</span>
-          </div>
-          <div class="flex items-center justify-between text-slate-300">
-            <span>Package Specs:</span>
-            <span id="urgentWeightText" class="text-slate-200">1.2 kg (Medicine Express)</span>
+        <div>
+          <h2 id="urgentCustomerTitle" class="text-base font-extrabold text-white">Apollo Hospital Pharmacy</h2>
+          <p id="urgentAddressDesc" class="text-xs text-slate-300 mt-1">Panagal Park, T. Nagar, Chennai</p>
+          <div class="mt-2 flex items-center gap-3 text-xs font-mono text-slate-400">
+            <span>Payload: <span id="urgentWeightText" class="text-white font-semibold">1.5 kg (Medicine)</span></span>
+            <span>&bull;</span>
+            <span>SLA: <span class="text-red-400 font-bold">30 Mins</span></span>
           </div>
         </div>
 
-        <!-- Big Acknowledge Button -->
-        <button id="btnAcknowledgeUrgent" onclick="handleUrgentAcknowledge()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 active:scale-95 text-white font-bold text-sm shadow-xl shadow-red-600/40 flex items-center justify-center gap-2 transition">
-          <svg class="w-5 h-5 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          <span>Acknowledge & Resequence Route</span>
-        </button>
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5 text-xs">
+          <div class="text-[10px] uppercase font-bold text-indigo-400 font-mono">SPID-TW+ Route Recalculation</div>
+          <div class="flex items-center justify-between text-slate-300">
+            <span>Algorithm Decision:</span>
+            <span id="urgentOptimalStopText" class="font-bold text-emerald-400">Optimal Placement (Stop #2)</span>
+          </div>
+          <div class="text-[10px] text-slate-400">Chance-constrained risk &le; 5% &bull; Zero existing customer delay</div>
+        </div>
 
-        <p class="text-[10px] text-center font-mono text-slate-400">Transmits RFC 6455 ACK packet back to Central Control</p>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="handleUrgentAcknowledge()" class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs shadow-lg shadow-red-600/40 flex items-center justify-center gap-2 transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            <span>Accept (Resequence)</span>
+          </button>
+          <button onclick="document.getElementById('urgentModalOverlay').classList.add('hidden')" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs border border-slate-700 transition">
+            Dismiss
+          </button>
+        </div>
+
       </div>
-
     </div>
 
-    <!-- Notification Toast Popup -->
-    <div id="driverToast" class="absolute top-16 left-4 right-4 p-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white shadow-xl flex items-center gap-2.5 transition-all duration-300 opacity-0 pointer-events-none z-50">
-      <div id="toastIcon" class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">✓</div>
-      <div id="toastMessage" class="flex-1 font-medium">Notification message</div>
+    <!-- Notification Toast -->
+    <div id="driverToast" class="absolute top-16 left-4 right-4 z-40 p-3 rounded-xl bg-slate-900 border border-slate-800 shadow-xl flex items-center gap-2.5 text-xs text-slate-200 opacity-0 pointer-events-none transition-all duration-300">
+      <span id="toastIcon" class="text-base">✓</span>
+      <span id="toastMessage">Action completed successfully</span>
     </div>
 
   </div>
 
   <script>
     // ==========================================
-    // DRIVER MOBILE CLIENT LOGIC (RFC 6455)
+    // DYNAMIC DRIVER SELECTION & CONFIGURATION
     // ==========================================
-    let ws = null;
-    let currentUrgentPacket = null;
-    let allOrders = [];
-    let currentStopIndex = 0;
+    const urlParams = new URLSearchParams(window.location.search);
+    const currentDriverId = urlParams.get('id') || 'driver1';
+    const isD1 = currentDriverId === 'driver1';
 
-    // Clock in status bar
-    function updateClock() {
-      const now = new Date();
-      const hrs = String(now.getHours()).padStart(2, '0');
-      const mins = String(now.getMinutes()).padStart(2, '0');
-      document.getElementById('statusBarTime').textContent = `${hrs}:${mins}`;
+    const currentDriverName = isD1 ? 'Kumar' : 'Rajesh';
+    const currentVehicle = isD1 ? 'Tata Ace EV (Electric Van)' : 'Ather Cargo EV (Two-Wheeler)';
+
+    // Update Header Text & Switcher styling
+    document.getElementById('driverHeaderName').textContent = `${currentDriverName} · ${currentDriverId}`;
+    document.getElementById('driverVehicleTag').textContent = isD1 ? 'Tata Ace EV · 28 km/h' : 'Ather Cargo · 35 km/h';
+    document.getElementById('shiftVehicleName').textContent = currentVehicle;
+
+    const btnSimD1 = document.getElementById('btnSimD1');
+    const btnSimD2 = document.getElementById('btnSimD2');
+
+    if (isD1) {
+      btnSimD1.className = "px-3 py-1 rounded-lg text-xs font-semibold border bg-indigo-600 text-white border-indigo-500 shadow transition flex items-center gap-1.5";
+      btnSimD2.className = "px-3 py-1 rounded-lg text-xs font-semibold border bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700 transition flex items-center gap-1.5";
+    } else {
+      btnSimD1.className = "px-3 py-1 rounded-lg text-xs font-semibold border bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700 transition flex items-center gap-1.5";
+      btnSimD2.className = "px-3 py-1 rounded-lg text-xs font-semibold border bg-emerald-600 text-white border-emerald-500 shadow transition flex items-center gap-1.5";
     }
-    setInterval(updateClock, 1000);
-    updateClock();
 
-    // High-tech sound chime for Urgent Alert via Web Audio API
+    let ws = null;
+    let allOrders = [];
+    let currentUrgentPacket = null;
+
+    // Web Audio Sound Chime
     function playAlertChime() {
       try {
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -366,7 +365,7 @@
       }
     }
 
-    let driverJwtToken = sessionStorage.getItem('fleetdrive_driver_token') || '';
+    let driverJwtToken = sessionStorage.getItem(`fleetdrive_${currentDriverId}_token`) || '';
 
     async function ensureDriverAuth() {
       if (!driverJwtToken) {
@@ -374,12 +373,12 @@
           const res = await fetch('/api/auth/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username: 'driver1', password: 'driver123' })
+            body: JSON.stringify({ username: currentDriverId, password: 'driver123' })
           });
           if (res.ok) {
             const data = await res.json();
             driverJwtToken = data.token;
-            sessionStorage.setItem('fleetdrive_driver_token', driverJwtToken);
+            sessionStorage.setItem(`fleetdrive_${currentDriverId}_token`, driverJwtToken);
           }
         } catch (e) {
           console.error("Driver auth error:", e);
@@ -397,10 +396,9 @@
       ws = new WebSocket(wsUrl);
 
       ws.onopen = () => {
-        console.log("🚗 [Driver Web] Connected to WebSocket stream:", wsUrl);
         document.getElementById('wsStatusBadge').innerHTML = `
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span>RFC 6455: LIVE (JWT)</span>
+          <span>RFC 6455: LIVE</span>
         `;
         // Register role as Driver with JWT
         ws.send(JSON.stringify({
@@ -408,16 +406,15 @@
           token: driverJwtToken,
           data: {
             role: "driver",
-            driverId: "driver1",
-            driverName: "Kumar",
-            vehicle: "Tata Ace EV",
+            driverId: currentDriverId,
+            driverName: currentDriverName,
+            vehicle: currentVehicle,
             token: driverJwtToken
           }
         }));
       };
 
       ws.onclose = () => {
-        console.warn("⚠️ [Driver Web] WebSocket closed. Reconnecting in 3s...");
         document.getElementById('wsStatusBadge').innerHTML = `
           <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
           <span>OFFLINE</span>
@@ -428,22 +425,27 @@
       ws.onmessage = (event) => {
         try {
           const packet = JSON.parse(event.data);
-          console.log("📥 [Driver Web Received]:", packet);
 
-          // EVENT: URGENT ORDER DISPATCHED FROM CENTRAL CONTROL
+          // EVENT: URGENT ORDER DISPATCHED
           if (packet.type === 'URGENT_ORDER_DISPATCHED') {
+            const data = packet.data || {};
+            // If targeted to another driver specifically, ignore
+            if (data.assignedDriver && data.assignedDriver !== currentDriverId) {
+              return;
+            }
             displayUrgentAlert(packet);
           }
 
           // EVENT: ROUTE RESEQUENCED
           if (packet.type === 'ROUTE_RESEQUENCED') {
-            showToast("Route resequenced by Central Dispatch!", "🔄");
+            showToast("Route resequenced by SPID-TW+!", "🔄");
             fetchOrders();
           }
 
-          // EVENT: DISPATCHER ACKNOWLEDGED DRIVER EXCEPTION (Fuel/Break)
+          // EVENT: DISPATCHER ACKNOWLEDGED DRIVER EXCEPTION
           if (packet.type === 'EXCEPTION_ACK_RECEIVED') {
             const data = packet.data || {};
+            if (data.driverId && data.driverId !== currentDriverId) return;
             const label = data.exceptionType === 'FUEL_REQUEST' ? 'Fuel Stop' : '15m Break';
             playAlertChime();
             showToast(`✅ Dispatch Approved: ${label} Authorized!`, "✅");
@@ -466,7 +468,7 @@
       };
     }
 
-    // Display the Urgent Order Alert Modal
+    // Display Urgent Order Alert Modal
     function displayUrgentAlert(packet) {
       currentUrgentPacket = packet;
       playAlertChime();
@@ -474,43 +476,35 @@
       const data = packet.data || {};
       document.getElementById('urgentCustomerTitle').textContent = data.customerName || data.name || "Priority Emergency Order";
       document.getElementById('urgentAddressDesc').textContent = data.address || "Chennai Metropolis";
-      document.getElementById('urgentWeightText').textContent = `${data.weight || "1.2 kg"} (Express Medicine)`;
-
-      if (data.detourDelay) {
-        document.getElementById('urgentOptimalStopText').textContent = `Optimal Stop #3 (${data.detourDelay})`;
-      }
+      document.getElementById('urgentWeightText').textContent = `${data.weight || "1.5 kg"} (Express Medicine)`;
 
       const modal = document.getElementById('urgentModalOverlay');
       modal.classList.remove('hidden');
     }
 
-    // Driver Acknowledges Urgent Order (Sends ACK_URGENT_ACCEPTED)
+    // Driver Acknowledges Urgent Order
     function handleUrgentAcknowledge() {
       if (!currentUrgentPacket) return;
 
       const packetId = currentUrgentPacket.packetId || `pkt-${Date.now()}`;
       const urgentData = currentUrgentPacket.data || {};
 
-      // Transmit RFC 6455 ACK packet back to Central Dispatch
       if (ws && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({
           type: "ACK_URGENT_ACCEPTED",
           packetId: packetId,
           data: {
-            orderId: urgentData.id || urgentData.orderId || "ORD-URGENT",
-            driverId: "driver1",
-            driverName: "Kumar",
+            orderId: urgentData.id || "ORD-URGENT",
+            driverId: currentDriverId,
+            driverName: currentDriverName,
             acceptedAt: new Date().toISOString()
           }
         }));
-        console.log("📤 Transmitted ACK_URGENT_ACCEPTED for packetId:", packetId);
       }
 
-      // Hide modal
       document.getElementById('urgentModalOverlay').classList.add('hidden');
       showToast("Urgent order accepted! Route resequencing...", "🚨");
 
-      // Insert into local stops list
       allOrders.splice(1, 0, {
         id: urgentData.id || "ORD-URGENT",
         customerName: urgentData.customerName || "Apollo Hospital Pharmacy",
@@ -518,7 +512,7 @@
         timeWindow: "Express 30 mins",
         status: "upcoming",
         isUrgent: true,
-        weight: urgentData.weight || "1.2 kg"
+        weight: urgentData.weight || "1.5 kg"
       });
 
       renderStops();
@@ -526,26 +520,23 @@
 
     // Complete Current Delivery (PoD)
     async function completeCurrentDelivery() {
-      // Find the currently active order (en_route or first non-completed)
       const activeOrder = allOrders.find(o => o.status === 'en_route') || allOrders.find(o => o.status !== 'completed');
       if (!activeOrder) return;
 
       try {
-        // Send REST update: mark activeOrder as completed
         await fetch(`/api/orders/${activeOrder.id}/status`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status: 'completed' })
         });
 
-        // Send WebSocket update for completed order
         if (ws && ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({
             type: "ORDER_STATUS_UPDATE",
             data: {
               orderId: activeOrder.id,
               status: "completed",
-              driverId: "driver1"
+              driverId: currentDriverId
             }
           }));
         }
@@ -553,7 +544,7 @@
         activeOrder.status = "completed";
         showToast(`Delivered: ${activeOrder.customerName}`, "✅");
 
-        // Advance NEXT non-completed stop to 'en_route'
+        // Advance next stop
         const nextOrder = allOrders.find(o => o.status !== 'completed');
         if (nextOrder) {
           nextOrder.status = "en_route";
@@ -569,14 +560,13 @@
               data: {
                 orderId: nextOrder.id,
                 status: "en_route",
-                driverId: "driver1"
+                driverId: currentDriverId
               }
             }));
           }
         }
 
         renderStops();
-
       } catch (err) {
         console.error("Failed to complete order:", err);
       }
@@ -590,8 +580,8 @@
       }
 
       const msg = type === 'FUEL_REQUEST'
-        ? "Emergency Fuel Stop Requested (Indian Oil, Adyar)"
-        : "Driver requested 15-minute rest break";
+        ? `${currentDriverName} requested emergency charge/fuel stop`
+        : `${currentDriverName} requested 15-minute rest break`;
 
       const btn = type === 'FUEL_REQUEST' ? document.getElementById('btnFuelAlert') : document.getElementById('btnBreakAlert');
       if (btn) {
@@ -602,8 +592,8 @@
         type: "DRIVER_EXCEPTION_ALERT",
         data: {
           type,
-          driverId: "driver1",
-          driverName: "Kumar",
+          driverId: currentDriverId,
+          driverName: currentDriverName,
           message: msg,
           timestamp: new Date().toISOString()
         }
@@ -612,7 +602,7 @@
       showToast(`Alert sent: ${type === 'FUEL_REQUEST' ? 'Fuel Stop' : '15m Break'}. Waiting for Dispatch ACK...`, "📡");
     }
 
-    // Fetch Initial Orders from Server
+    // Fetch Orders filtered for current driver
     async function fetchOrders() {
       try {
         const token = await ensureDriverAuth();
@@ -620,7 +610,8 @@
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res.json();
-        allOrders = data.orders || data || [];
+        const rawOrders = data.orders || data || [];
+        allOrders = rawOrders.filter(o => o.driverId === currentDriverId);
         renderStops();
       } catch (e) {
         console.error("Could not fetch orders:", e);
@@ -651,7 +642,6 @@
           btnPoD.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>Confirm Delivery & Upload PoD</span>`;
         }
       } else {
-        // All orders completed!
         document.getElementById('currentCustomerName').textContent = "All Deliveries Completed 🎉";
         document.getElementById('currentAddress').textContent = "Shift finished. All scheduled packages successfully delivered.";
         document.getElementById('currentTimeWindow').textContent = "Completed";
@@ -689,14 +679,20 @@
 
     // Periodic GPS Telemetry Ping (4 seconds)
     function startTelemetry() {
-      // Chennai route points
-      const waypoints = [
-        { lat: 13.0382, lng: 80.2466, speed: 32.4 },
-        { lat: 13.0395, lng: 80.2450, speed: 29.8 },
-        { lat: 13.0410, lng: 80.2415, speed: 34.1 },
-        { lat: 13.0430, lng: 80.2380, speed: 30.5 },
-        { lat: 13.0418, lng: 80.2341, speed: 28.2 }
-      ];
+      const waypoints = isD1
+        ? [
+            { lat: 13.0382, lng: 80.2466, speed: 28.4 },
+            { lat: 13.0395, lng: 80.2450, speed: 26.8 },
+            { lat: 13.0410, lng: 80.2415, speed: 30.1 },
+            { lat: 13.0418, lng: 80.2341, speed: 27.2 }
+          ]
+        : [
+            { lat: 13.0067, lng: 80.2575, speed: 36.2 },
+            { lat: 13.0035, lng: 80.2610, speed: 34.8 },
+            { lat: 13.0002, lng: 80.2668, speed: 38.0 },
+            { lat: 12.9815, lng: 80.2180, speed: 35.5 }
+          ];
+
       let ptIndex = 0;
 
       setInterval(() => {
@@ -711,7 +707,7 @@
             lng: pt.lng,
             speed: pt.speed,
             heading: 88,
-            driverId: "driver1"
+            driverId: currentDriverId
           }
         }));
 
@@ -738,8 +734,8 @@
         data: {
           customerName: "Apollo Hospital Pharmacy",
           address: "Panagal Park, T. Nagar, Chennai",
-          weight: "1.2 kg",
-          detourDelay: "+7 min"
+          weight: "1.5 kg",
+          detourDelay: "+6 min"
         }
       });
     }

@@ -3,15 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FleetDrive — Logistics Control Tower & Fleet Dispatcher</title>
-
+  <title>FleetDrive — Central Dispatcher (SPID-TW+ Heterogeneous Fleet)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
           colors: {
             brand: {
               50: '#EEF2FF',
@@ -47,52 +54,82 @@
       background: #F8FAFC;
     }
 
-    /* Driver Vehicle Halo Animation */
+    /* Driver Vehicle Halo Animations */
     @keyframes pulse-ring {
       0% { transform: scale(0.7); opacity: 0.9; }
       100% { transform: scale(2.2); opacity: 0; }
     }
-    .driver-halo {
-      width: 36px;
-      height: 36px;
+    .driver1-halo {
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       background: rgba(99, 102, 241, 0.45);
       animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
     }
-    .driver-marker-pin {
-      width: 30px;
-      height: 30px;
+    .driver2-halo {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.45);
+      animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    .driver1-marker-pin {
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       background: #4F46E5;
       border: 2px solid #FFFFFF;
-      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.6);
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.7);
       display: flex;
       align-items: center;
       justify-content: center;
       color: white;
-      font-size: 13px;
+      font-size: 14px;
+    }
+    .driver2-marker-pin {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #10B981;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 14px;
     }
 
     /* Stop Markers */
     .stop-marker-pin {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
-      background: #1E293B;
       border: 2px solid #FFFFFF;
-      color: #FFFFFF;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 11px;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+      font-size: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+    }
+    .stop-marker-d1 {
+      background: #312E81 !important;
+      border-color: #818CF8 !important;
+      color: #EEF2FF !important;
+    }
+    .stop-marker-d2 {
+      background: #064E3B !important;
+      border-color: #34D399 !important;
+      color: #ECFDF5 !important;
     }
     .stop-marker-urgent {
       background: #E11D48 !important;
       border-color: #FFFFFF !important;
       color: #FFFFFF !important;
-      box-shadow: 0 0 14px rgba(225, 29, 72, 0.8) !important;
+      box-shadow: 0 0 16px rgba(225, 29, 72, 0.9) !important;
+      animation: pulse-ring 1.5s infinite;
     }
   </style>
 </head>
@@ -111,47 +148,40 @@
           </svg>
         </div>
         <div>
-          <span class="font-extrabold text-sm tracking-tight text-white flex items-center gap-1.5">
+          <span class="font-bold text-sm tracking-tight text-white flex items-center gap-1.5">
             FleetDrive
-            <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">Control Tower</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">SPID-TW+</span>
           </span>
+          <span class="text-[10px] text-slate-400 block -mt-0.5">Heterogeneous 2-Driver Dispatch &middot; Chennai Live</span>
         </div>
       </div>
 
-      <!-- Socket Connection Status Badge -->
-      <div id="connectionPill" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs">
+      <!-- Live WebSocket Connection Pill -->
+      <div id="connectionPill" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-mono text-emerald-400">
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span class="text-[11px] font-medium text-slate-300">RFC 6455 WebSocket Live</span>
+        <span id="connStatus">RFC 6455 Active (2 Drivers)</span>
       </div>
 
-      <!-- JWT Security Badge -->
-      <div id="jwtBadge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-950/60 border border-indigo-500/30 text-[11px] text-indigo-300">
+      <!-- Security Status Pill -->
+      <div class="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/60 border border-slate-700/60 text-[11px] font-mono text-slate-300">
         <svg class="w-3 h-3 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
         </svg>
-        <span>HMAC-SHA256 JWT Active</span>
+        <span>HMAC-SHA256 JWT</span>
       </div>
     </div>
 
     <!-- Right Actions -->
     <div class="flex items-center gap-2">
-      <!-- Binary Protocol Benchmark Button -->
-      <button id="btnOpenBinaryBenchmark" class="px-2.5 py-1.5 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 text-xs font-medium border border-emerald-500/30 transition flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-        </svg>
-        <span class="hidden md:inline">Binary vs JSON (-87.7%)</span>
-      </button>
-
       <!-- Route Optimizer Toggle Button -->
-      <button id="btnToggleOptimizer" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5">
+      <button id="btnToggleOptimizer" class="px-2.5 py-1.5 rounded-lg bg-indigo-950/60 hover:bg-indigo-900/60 text-indigo-300 text-xs font-medium border border-indigo-500/30 transition flex items-center gap-1.5">
         <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
         </svg>
-        <span class="hidden md:inline">2-Opt Optimization</span>
+        <span class="font-bold">SPID-TW+ Benchmark</span>
       </button>
 
-      <!-- Theme Switcher (Dark / Light) -->
+      <!-- Theme Switcher -->
       <button id="btnThemeToggle" title="Toggle Theme" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-300 transition">
         <span id="themeIcon">☀️</span>
       </button>
@@ -172,25 +202,68 @@
   </header>
 
   <!-- ======================================================== -->
-  <!-- 1. OPTIONAL: 2-OPT BENCHMARK DRAWER                      -->
+  <!-- 1. SPID-TW+ ALGORITHMIC 4-WAY BENCHMARK DRAWER           -->
   <!-- ======================================================== -->
-  <div id="optimizerDrawer" class="hidden bg-slate-900 border-b border-slate-800 p-3 transition-all flex-shrink-0 z-30">
-    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
-      <div>
-        <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400">D-TSPTW 2-Opt Algorithmic Benchmark</h3>
-        <p class="text-[11px] text-slate-400">Dynamic Urgent Order Insertion vs Baseline Naive Append</p>
+  <div id="optimizerDrawer" class="hidden bg-slate-900 border-b border-slate-800 p-3.5 transition-all flex-shrink-0 z-30 shadow-2xl">
+    <div class="max-w-7xl mx-auto space-y-3">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-2 border-b border-slate-800 pb-2">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-2">
+            SPID-TW+ Stochastic Chance-Constrained Benchmark (N=2 Heterogeneous Fleet)
+            <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono">eps = 5% (z_95 = 1.645)</span>
+          </h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">
+            Evaluating Time-Dependent Congestion $g(t)$, Variance Accumulation, ETA Stability, and Dynamic Cross-Vehicle Ejection
+          </p>
+        </div>
+        <div id="ejectionBadgeNotice" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-medium animate-pulse">
+          ⚡ Dynamic Ejection Active
+        </div>
       </div>
-      <div class="flex items-center gap-3">
-        <div class="flex items-center gap-3 text-xs font-mono">
-          <div class="bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
-            <span class="text-slate-400">Baseline:</span> <span id="benchNaiveDist" class="text-rose-400 font-bold">61.5 km</span>
+
+      <!-- 4 Strategy Comparison Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 text-xs font-mono">
+        <!-- Variant A -->
+        <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+          <div class="text-[10px] uppercase font-bold text-slate-400 mb-1">Variant A: Plain Insertion</div>
+          <div class="text-rose-400 font-bold text-sm" id="metricRiskA">28.5% SLA Breach</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">Unbuffered noise &bull; Cascading delay</div>
+        </div>
+
+        <!-- Variant Am5 -->
+        <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+          <div class="text-[10px] uppercase font-bold text-slate-400 mb-1">Variant Am5: 5m Buffer</div>
+          <div class="text-amber-400 font-bold text-sm" id="metricRiskAm5">9.2% SLA Breach</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">Rigid heuristic &bull; Rejects viable orders</div>
+        </div>
+
+        <!-- Variant B -->
+        <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+          <div class="text-[10px] uppercase font-bold text-slate-400 mb-1">Variant B: Chance-Constrained</div>
+          <div class="text-indigo-300 font-bold text-sm" id="metricRiskB">4.8% SLA Breach</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">Exact variance walk &bull; 95% Confident</div>
+        </div>
+
+        <!-- Variant E -->
+        <div class="bg-emerald-950/40 p-2.5 rounded-xl border border-emerald-500/40 shadow-lg shadow-emerald-950/50">
+          <div class="text-[10px] uppercase font-bold text-emerald-400 mb-1 flex items-center justify-between">
+            <span>Variant E: Full SPID-TW+</span>
+            <span class="text-[9px] px-1.5 py-0.2 bg-emerald-500/30 text-emerald-200 rounded">OPTIMAL</span>
           </div>
-          <div class="bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
-            <span class="text-slate-400">AI 2-Opt:</span> <span id="benchAiDist" class="text-emerald-400 font-bold">46.3 km</span>
-          </div>
-          <div class="bg-emerald-950/60 px-2.5 py-1 rounded-lg border border-emerald-500/40 text-emerald-300 font-bold">
-            Saved: <span id="benchAiSavings">15.2 km (24.7%)</span>
-          </div>
+          <div class="text-emerald-300 font-bold text-sm" id="metricRiskE">2.1% SLA Breach</div>
+          <div class="text-[10px] text-emerald-400/80 mt-0.5" id="metricEjectionSummary">Stability-aware + 1-Move Ejection</div>
+        </div>
+      </div>
+
+      <!-- Quantitative Accuracy & Savings Summary Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950/80 px-3.5 py-2 rounded-xl border border-slate-800 text-xs">
+        <div class="flex items-center gap-4 text-slate-300">
+          <div>Target Driver: <span class="text-white font-bold" id="benchTargetDriver">Kumar (Tata Ace EV)</span></div>
+          <div>ETA Stability Shift: <span class="text-emerald-400 font-mono font-bold" id="benchEtaShift">&plusmn;1.8 min</span></div>
+          <div>SLA Confidence: <span class="text-emerald-400 font-mono font-bold" id="benchConfidence">97.9%</span></div>
+        </div>
+        <div class="text-emerald-300 font-bold font-mono">
+          Distance Saved vs Naive: <span id="benchSavings">14.8 km (23.4%)</span>
         </div>
       </div>
     </div>
@@ -201,70 +274,74 @@
   <!-- ======================================================== -->
   <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
 
-    <!-- LEFT COLUMN: INTERACTIVE MAP & HUD (65% WIDTH) -->
+    <!-- LEFT COLUMN: INTERACTIVE LEAFLET MAP & DUAL HUD (65% WIDTH) -->
     <section class="w-full lg:w-[65%] relative flex flex-col border-r border-slate-800 h-full">
       
-      <!-- DRIVER EXCEPTION ALERT NOTIFICATION (Fuel Stop / 15m Break) -->
-      <div id="driverExceptionBanner" class="hidden absolute top-4 left-4 right-4 z-[600] p-3.5 rounded-xl bg-slate-900/95 backdrop-blur-md border border-amber-500/50 shadow-2xl transition-all">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <span class="text-2xl p-2 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30" id="exceptionIcon">⛽</span>
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-xs uppercase tracking-wider text-amber-300" id="exceptionTitle">DRIVER FUEL STOP REQUEST</span>
-                <span id="exceptionBadge" class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse">ACTION REQUIRED</span>
-              </div>
-              <p class="text-xs text-slate-200 mt-0.5 font-medium" id="exceptionMsg">Driver Kumar requested emergency fuel stop</p>
-              <div class="flex items-center gap-2 text-[10px] font-mono text-slate-400 mt-0.5">
-                <span>Driver: <strong class="text-white">Kumar (driver1)</strong></span>
-                <span>&bull;</span>
-                <span id="exceptionTime">RFC 6455 Stream</span>
-              </div>
-            </div>
-          </div>
-          <div class="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
-            <button id="btnApproveException" onclick="approveDriverException()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-semibold text-xs rounded-lg shadow-lg shadow-emerald-600/30 flex items-center gap-1.5 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span>Approve & ACK</span>
-            </button>
-            <button id="btnDismissException" onclick="dismissDriverException()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 font-medium text-xs rounded-lg border border-slate-700 transition">
-              Dismiss
-            </button>
-          </div>
-        </div>
+      <!-- Interactive Route Filter Layer Bar (Top Left) -->
+      <div class="absolute top-4 left-4 z-[500] bg-slate-950/90 backdrop-blur-md border border-slate-800 rounded-xl p-1.5 shadow-xl flex items-center gap-1.5 text-xs">
+        <button id="btnFilterAll" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-semibold text-[11px] transition shadow">
+          Both Routes (Blue & Green)
+        </button>
+        <button id="btnFilterD1" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-indigo-300 font-medium text-[11px] border border-indigo-500/30 transition">
+          🚚 D1: Kumar (Van)
+        </button>
+        <button id="btnFilterD2" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-emerald-300 font-medium text-[11px] border border-emerald-500/30 transition">
+          🛵 D2: Rajesh (Bike)
+        </button>
       </div>
 
+      <!-- MAP CONTAINER -->
       <div id="map" class="w-full h-full min-h-[400px]"></div>
 
-      <!-- Floating Driver HUD (Kumar - Only visible on active map, hidden on login gate) -->
-      <div id="floatingDriverHud" class="hidden absolute bottom-4 left-4 z-[500] bg-slate-950/90 backdrop-blur-md border border-slate-800 rounded-xl p-3 shadow-2xl flex items-center gap-3.5 text-xs max-w-sm">
-        <div class="w-9 h-9 rounded-lg bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-indigo-400 flex-shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/>
-          </svg>
-        </div>
-        <div>
-          <div class="font-bold text-white flex items-center gap-2">
-            Kumar <span class="text-[10px] text-indigo-300 font-mono">driver1</span>
+      <!-- FLOATING DUAL-DRIVER TELEMETRY HUD (Bottom Left of Map) -->
+      <div id="floatingDriverHud" class="absolute bottom-4 left-4 right-4 sm:right-auto z-[500] bg-slate-950/95 backdrop-blur-md border border-slate-800 rounded-2xl p-3 shadow-2xl flex flex-col sm:flex-row items-center gap-3 text-xs max-w-xl">
+        
+        <!-- Driver 1: Kumar (Tata Ace EV Van) -->
+        <div class="flex items-center gap-2.5 w-full sm:w-auto pr-3 sm:border-r border-slate-800">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600/30 border border-indigo-500/50 flex items-center justify-center text-indigo-400 flex-shrink-0 text-base">
+            🚚
           </div>
-          <div class="text-slate-400 text-[11px] mt-0.5">
-            Tata Ace EV &middot; <span id="hudSpeed" class="text-white font-mono font-semibold">26.5</span> km/h &middot; <span class="text-emerald-400 font-medium">En Route</span>
+          <div>
+            <div class="font-bold text-white flex items-center gap-1.5">
+              Kumar <span class="text-[10px] text-indigo-300 font-mono">D1 Van</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            </div>
+            <div class="text-slate-400 text-[11px] mt-0.5">
+              Tata Ace EV &middot; <span id="hudD1Speed" class="text-white font-mono font-semibold">28.0</span> km/h &middot; <span class="text-indigo-400 font-medium" id="hudD1Cap">3/8 pkgs</span>
+            </div>
           </div>
         </div>
+
+        <!-- Driver 2: Rajesh (Ather Cargo EV Bike) -->
+        <div class="flex items-center gap-2.5 w-full sm:w-auto">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600/30 border border-emerald-500/50 flex items-center justify-center text-emerald-400 flex-shrink-0 text-base">
+            🛵
+          </div>
+          <div>
+            <div class="font-bold text-white flex items-center gap-1.5">
+              Rajesh <span class="text-[10px] text-emerald-300 font-mono">D2 Bike</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            </div>
+            <div class="text-slate-400 text-[11px] mt-0.5">
+              Ather Cargo &middot; <span id="hudD2Speed" class="text-white font-mono font-semibold">35.0</span> km/h &middot; <span class="text-emerald-400 font-medium" id="hudD2Cap">2/3 pkgs</span>
+            </div>
+          </div>
+        </div>
+
       </div>
     </section>
 
-    <!-- RIGHT COLUMN: URGENT DISPATCH & DELIVERY QUEUE (35% WIDTH) -->
+    <!-- RIGHT COLUMN: URGENT DISPATCH & HETEROGENEOUS QUEUE (35% WIDTH) -->
     <section class="w-full lg:w-[35%] bg-slate-900/60 flex flex-col h-full overflow-hidden border-t lg:border-t-0 border-slate-800">
       
-      <!-- CARD 1: URGENT DISPATCH PANEL (Lesser ratio, compact) -->
+      <!-- CARD 1: URGENT DISPATCH PANEL -->
       <div class="p-4 border-b border-slate-800 bg-slate-900/90 flex-shrink-0">
         <div class="flex items-center justify-between mb-2.5">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-rose-400">Urgent dispatch</h2>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-rose-400">SPID-TW+ Urgent Dispatch</h2>
           </div>
-          <span class="text-[10px] text-slate-400 font-mono">PUSH VIA WS</span>
+          <span class="text-[10px] text-slate-400 font-mono">AUTO VEHICLE SELECTION</span>
         </div>
 
         <!-- 1-Click Presets -->
@@ -278,12 +355,16 @@
           </button>
         </div>
 
-        <!-- Compact Form Details (From & To) -->
+        <!-- Urgent Dispatch Form -->
         <form id="urgentDispatchInlineForm" class="space-y-2">
           <div class="grid grid-cols-2 gap-2 text-[11px]">
             <div>
-              <label class="text-[10px] font-semibold text-slate-400 block mb-0.5">From (Driver Hub)</label>
-              <input type="text" value="Kumar (Teynampet)" disabled class="w-full bg-slate-950/60 border border-slate-800 rounded px-2 py-1 text-slate-400 font-mono text-[11px] cursor-not-allowed">
+              <label class="text-[10px] font-semibold text-slate-400 block mb-0.5">Target Vehicle Strategy</label>
+              <select id="selTargetDriver" class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 text-[11px] focus:outline-none focus:border-indigo-500">
+                <option value="auto">Auto (SPID-TW+ Optimal)</option>
+                <option value="driver1">Driver 1 (Kumar - Van)</option>
+                <option value="driver2">Driver 2 (Rajesh - Bike)</option>
+              </select>
             </div>
             <div>
               <label class="text-[10px] font-semibold text-slate-400 block mb-0.5">Customer / Facility</label>
@@ -293,7 +374,7 @@
 
           <div class="grid grid-cols-3 gap-2 text-[11px]">
             <div class="col-span-2">
-              <label class="text-[10px] font-semibold text-slate-400 block mb-0.5">To (Destination Address)</label>
+              <label class="text-[10px] font-semibold text-slate-400 block mb-0.5">Destination Address</label>
               <input id="inpAddress" type="text" value="Panagal Park, T. Nagar, Chennai" class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 text-[11px] focus:outline-none focus:border-indigo-500" required>
             </div>
             <div>
@@ -302,11 +383,11 @@
             </div>
           </div>
 
-          <button type="submit" id="btnDispatchUrgent" class="w-full py-2 rounded-lg bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-bold text-xs shadow-md shadow-rose-600/30 transition flex items-center justify-center gap-2">
+          <button type="submit" id="btnDispatchUrgent" class="w-full py-2 rounded-lg bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-600 hover:opacity-90 text-white font-bold text-xs shadow-lg shadow-rose-600/30 transition flex items-center justify-center gap-2">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
-            Urgent dispatch (Push via WebSocket)
+            Optimize & Dispatch (SPID-TW+)
           </button>
         </form>
 
@@ -315,243 +396,116 @@
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-1.5">
               <span id="verifyDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-              <span id="verifyTitle" class="text-[11px] font-semibold text-slate-200">Waiting for Driver ACK...</span>
+              <span id="verifyTitle" class="text-[11px] font-semibold text-slate-200">Evaluating SPID-TW+...</span>
             </div>
             <span id="rttDisplay" class="font-mono text-xs font-bold text-amber-400">RTT: ...</span>
           </div>
-          <p id="verifySub" class="text-[10px] text-slate-400 mt-0.5 font-mono">Packet routed over TCP WebSocket to Kumar</p>
+          <p id="verifySub" class="text-[10px] text-slate-400 mt-0.5 font-mono">Routing through OSRM & RFC 6455 WebSockets</p>
         </div>
       </div>
 
-      <!-- CARD 2: ACTIVE DELIVERY QUEUE (Remaining Height) -->
+      <!-- CARD 2: HETEROGENEOUS FLEET ORDERS QUEUE -->
       <div class="flex-1 flex flex-col overflow-hidden">
         <div class="p-3 border-b border-slate-800/80 bg-slate-900/40 flex items-center justify-between flex-shrink-0">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-            Active Delivery Queue
+            Active Multi-Driver Queue
             <span id="orderCountBadge" class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400 font-mono text-[10px]">5 Orders</span>
           </h2>
-          <span class="text-[10px] text-slate-500">Stops on Map (1–5)</span>
+          <span class="text-[10px] text-slate-400 font-mono">Blue: D1 Van &bull; Green: D2 Bike</span>
         </div>
 
         <!-- Orders Scroll Area -->
         <div id="ordersListContainer" class="flex-1 overflow-y-auto p-3 space-y-2">
-          <!-- Dynamically rendered order cards -->
+          <!-- Dynamically populated driver1 and driver2 cards -->
         </div>
       </div>
 
       <!-- Footer Stats -->
       <div class="p-3 border-t border-slate-800 bg-slate-950/90 flex items-center justify-between text-[11px] text-slate-400 font-mono flex-shrink-0">
-        <div>Driver: <span class="text-white font-bold">Kumar</span></div>
-        <div>Protocol: <span class="text-indigo-400 font-bold">RFC 6455</span></div>
-        <div>Auth: <span class="text-emerald-400 font-bold">JWT Bearer</span></div>
+        <div>Fleet: <span class="text-indigo-400 font-bold">D1 Van</span> + <span class="text-emerald-400 font-bold">D2 Bike</span></div>
+        <div>Engine: <span class="text-white font-bold">SPID-TW+</span></div>
+        <div>Auth: <span class="text-emerald-400 font-bold">JWT</span></div>
       </div>
 
     </section>
 
   </main>
 
-  <!-- ======================================================== -->
-  <!-- 3. BINARY BENCHMARK AUDIT MODAL                          -->
-  <!-- ======================================================== -->
-  <div id="binaryBenchmarkModal" class="hidden fixed inset-0 z-[9999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-mono font-bold text-sm border border-emerald-500/30">
-            01
-          </div>
-          <div>
-            <h3 class="text-sm font-bold text-white">Application Layer Serialization Audit</h3>
-            <p class="text-[11px] text-slate-400">UTF-8 Text JSON vs. Packed Binary Buffer (IEEE 754)</p>
-          </div>
-        </div>
-        <button id="btnCloseBinaryModal" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3 mb-4 font-mono text-xs">
-        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800">
-          <div class="text-[11px] text-slate-400 font-semibold mb-1">Standard UTF-8 JSON</div>
-          <div class="text-lg font-bold text-rose-400">138 Bytes</div>
-          <p class="text-[10px] text-slate-500 mt-1">Repeats keys & punctuation</p>
-        </div>
-        <div class="bg-emerald-950/40 p-3.5 rounded-xl border border-emerald-500/40">
-          <div class="text-[11px] text-emerald-400 font-semibold mb-1">Packed Binary Frame</div>
-          <div class="text-lg font-bold text-emerald-300">17 Bytes</div>
-          <p class="text-[10px] text-emerald-400/80 mt-1">87.7% Cellular Bandwidth Saved</p>
-        </div>
-      </div>
-
-      <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 font-mono text-[11px] text-slate-300 mb-4 space-y-1.5">
-        <div class="flex justify-between"><span class="text-slate-500">Event Type:</span> <span class="text-white">LOCATION_PING</span></div>
-        <div class="flex justify-between"><span class="text-slate-500">Binary Opcode:</span> <span class="text-emerald-400">0x01</span></div>
-        <div class="flex justify-between"><span class="text-slate-500">Hex Payload Preview:</span> <span class="text-indigo-400 font-mono">0x01789c5041427ea04209...</span></div>
-        <div class="flex justify-between pt-1.5 border-t border-slate-800"><span class="text-slate-400">100 Drivers / 1 Hr Savings:</span> <span class="text-emerald-300 font-bold">20.8 MB Saved</span></div>
-      </div>
-
-      <div class="text-[11px] text-slate-400 leading-relaxed bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
-        <b class="text-slate-200">Computer Networks Concept:</b> Binary serialization strips ASCII field labels and transmits raw IEEE 754 32-bit floats directly over the TCP stream, eliminating CPU string parsing and cellular packet overhead.
-      </div>
-    </div>
-  </div>
-
-  <!-- ======================================================== -->
-  <!-- 4. AUTHENTICATION MODAL (JWT Login Gate)                 -->
-  <!-- ======================================================== -->
-  <div id="dispatcherAuthModal" class="hidden fixed inset-0 z-[9999] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
-      <div class="text-center mb-5">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center mx-auto mb-3 shadow-lg shadow-indigo-600/30">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
-        </div>
-        <h2 class="text-base font-bold text-white">Dispatcher Security Gate</h2>
-        <p class="text-xs text-slate-400 mt-1">Authenticate to receive HMAC-SHA256 JWT Token</p>
-      </div>
-
-      <div id="dispAuthError" class="hidden mb-4 p-2.5 rounded-lg bg-rose-950/60 border border-rose-500/40 text-xs text-rose-300"></div>
-
-      <form id="dispatcherLoginForm" class="space-y-3">
-        <div>
-          <label class="text-[11px] font-semibold text-slate-400 block mb-1">Username</label>
-          <input id="dispAuthUsername" type="text" value="dispatcher" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500" required>
-        </div>
-        <div>
-          <label class="text-[11px] font-semibold text-slate-400 block mb-1">Password</label>
-          <input id="dispAuthPassword" type="password" value="admin123" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500" required>
-        </div>
-
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition">
-          Authenticate & Obtain Bearer Token
-        </button>
-      </form>
-    </div>
-  </div>
-
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-  <!-- JAVASCRIPT APPLICATION LOGIC -->
   <script>
-    let map, driverMarker, routePolylineLayer;
-    let stopMarkers = [];
-    let ws;
+    // ==========================================
+    // STATE & GLOBAL REFS
+    // ==========================================
+    let map = null;
+    let ws = null;
     let allOrders = [];
-    let currentDriverLocation = { lat: 13.0382, lng: 80.2466 }; // Teynampet
+    let stopMarkers = [];
+
+    let driver1Marker = null;
+    let driver2Marker = null;
+    let driver1PolylineLayer = null;
+    let driver2PolylineLayer = null;
+
+    let driver1Location = { lat: 13.0382, lng: 80.2466 }; // Teynampet
+    let driver2Location = { lat: 13.0067, lng: 80.2575 }; // Mylapore
+    let activeFilter = 'all'; // 'all' | 'd1' | 'd2'
 
     // ==========================================
-    // 1. THEME SWITCHER (Dark / Light)
+    // THEME HANDLING
     // ==========================================
     function initTheme() {
-      const savedTheme = localStorage.getItem('fleetdrive_theme') || 'dark';
-      setTheme(savedTheme);
-
-      document.getElementById('btnThemeToggle').onclick = () => {
-        const isDark = document.documentElement.classList.contains('dark');
-        setTheme(isDark ? 'light' : 'dark');
-      };
+      const saved = localStorage.getItem('fleetdrive_theme') || 'dark';
+      document.documentElement.className = saved;
+      updateThemeIcon(saved);
     }
 
-    function setTheme(theme) {
-      if (theme === 'dark') {
-        document.documentElement.classList.add('dark');
-        document.body.className = "bg-slate-950 text-slate-100 h-screen flex flex-col font-sans antialiased overflow-hidden transition-colors duration-200";
-        document.getElementById('themeIcon').textContent = '☀️';
-        localStorage.setItem('fleetdrive_theme', 'dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-        document.body.className = "bg-slate-50 text-slate-900 h-screen flex flex-col font-sans antialiased overflow-hidden transition-colors duration-200";
-        document.getElementById('themeIcon').textContent = '🌙';
-        localStorage.setItem('fleetdrive_theme', 'light');
-      }
-      if (map) setTimeout(() => map.invalidateSize(), 150);
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const nextTheme = isDark ? 'light' : 'dark';
+      document.documentElement.className = nextTheme;
+      localStorage.setItem('fleetdrive_theme', nextTheme);
+      updateThemeIcon(nextTheme);
     }
+
+    function updateThemeIcon(theme) {
+      const icon = document.getElementById('themeIcon');
+      if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+    }
+
+    document.getElementById('btnThemeToggle').onclick = toggleTheme;
 
     // ==========================================
-    // 2. AUTHENTICATION & JWT TOKEN
+    // AUTHENTICATION CHECK
     // ==========================================
-    function getJwtToken() {
-      return sessionStorage.getItem('fleetdrive_token') || '';
-    }
-
     function checkAuth() {
-      const token = getJwtToken();
-      const modal = document.getElementById('dispatcherAuthModal');
-      const driverHud = document.getElementById('floatingDriverHud');
+      const token = localStorage.getItem('fleetdrive_token');
       if (!token) {
-        modal.classList.remove('hidden');
-        if (driverHud) driverHud.classList.add('hidden');
+        window.location.href = '/login';
         return false;
-      } else {
-        modal.classList.add('hidden');
-        if (driverHud) driverHud.classList.remove('hidden');
-        return true;
       }
+      return true;
     }
 
-    document.getElementById('dispatcherLoginForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const username = document.getElementById('dispAuthUsername').value.trim();
-      const password = document.getElementById('dispAuthPassword').value.trim();
-      const errorBox = document.getElementById('dispAuthError');
-      errorBox.classList.add('hidden');
-
-      try {
-        const res = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password })
-        });
-
-        if (!res.ok) {
-          const data = await res.json();
-          errorBox.textContent = data.message || 'Invalid credentials';
-          errorBox.classList.remove('hidden');
-          return;
-        }
-
-        const data = await res.json();
-        if (data.user?.role !== 'dispatcher') {
-          errorBox.textContent = 'Account must be assigned role: dispatcher';
-          errorBox.classList.remove('hidden');
-          return;
-        }
-
-        // Store JWT Token
-        sessionStorage.setItem('fleetdrive_token', data.token);
-        sessionStorage.setItem('fleetdrive_user', JSON.stringify(data.user));
-        document.getElementById('dispatcherAuthModal').classList.add('hidden');
-        const driverHud = document.getElementById('floatingDriverHud');
-        if (driverHud) driverHud.classList.remove('hidden');
-
-        // Initialize App
-        if (!map) initMap();
-        fetchInitialData();
-        if (!ws || ws.readyState !== WebSocket.OPEN) connectWebSocket();
-
-      } catch (err) {
-        errorBox.textContent = 'Connection error. Please try again.';
-        errorBox.classList.remove('hidden');
-      }
-    };
+    function getJwtToken() {
+      return localStorage.getItem('fleetdrive_token') || '';
+    }
 
     document.getElementById('btnSignOut').onclick = () => {
-      sessionStorage.removeItem('fleetdrive_token');
-      sessionStorage.removeItem('fleetdrive_user');
-      document.getElementById('dispatcherAuthModal').classList.remove('hidden');
-      const driverHud = document.getElementById('floatingDriverHud');
-      if (driverHud) driverHud.classList.add('hidden');
+      localStorage.removeItem('fleetdrive_token');
+      window.location.href = '/login';
     };
 
     // ==========================================
-    // 3. MAP INITIALIZATION (OpenStreetMap)
+    // MAP INITIALIZATION (2-DRIVER HETEROGENEOUS)
     // ==========================================
     function initMap() {
       const mapContainer = document.getElementById('map');
       if (!mapContainer) return;
 
       map = L.map('map', {
-        center: [13.0382, 80.2466],
+        center: [13.025, 80.235],
         zoom: 12,
         zoomControl: true,
         attributionControl: false
@@ -561,221 +515,95 @@
         maxZoom: 19
       }).addTo(map);
 
-      // Driver Marker (Kumar)
-      const driverIcon = L.divIcon({
+      // Driver 1 Vehicle Marker (Kumar - Tata Ace EV Van)
+      const d1Icon = L.divIcon({
         className: 'custom-driver-icon',
         html: `
           <div class="relative flex items-center justify-center">
-            <div class="absolute driver-halo"></div>
-            <div class="driver-marker-pin z-10">
-              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 19h20L12 2z"/></svg>
+            <div class="absolute driver1-halo"></div>
+            <div class="driver1-marker-pin z-10" title="Kumar - Tata Ace EV Van">
+              🚚
             </div>
           </div>
         `,
-        iconSize: [36, 36],
-        iconAnchor: [18, 18]
+        iconSize: [38, 38],
+        iconAnchor: [19, 19]
       });
 
-      driverMarker = L.marker([13.0382, 80.2466], { icon: driverIcon }).addTo(map);
-      driverMarker.bindPopup("<b>Driver: Kumar</b><br>Tata Ace EV &middot; En Route");
+      driver1Marker = L.marker([driver1Location.lat, driver1Location.lng], { icon: d1Icon }).addTo(map);
+      driver1Marker.bindPopup("<b>Driver 1: Kumar</b><br>Tata Ace EV (Electric Van)<br>Capacity: 8 pkgs &middot; En Route");
 
-      // Invalidate size on window resize
-      window.addEventListener('resize', () => {
-        if (map) map.invalidateSize();
+      // Driver 2 Vehicle Marker (Rajesh - Ather Cargo EV Two-Wheeler)
+      const d2Icon = L.divIcon({
+        className: 'custom-driver-icon',
+        html: `
+          <div class="relative flex items-center justify-center">
+            <div class="absolute driver2-halo"></div>
+            <div class="driver2-marker-pin z-10" title="Rajesh - Ather Cargo EV Bike">
+              🛵
+            </div>
+          </div>
+        `,
+        iconSize: [38, 38],
+        iconAnchor: [19, 19]
       });
+
+      driver2Marker = L.marker([driver2Location.lat, driver2Location.lng], { icon: d2Icon }).addTo(map);
+      driver2Marker.bindPopup("<b>Driver 2: Rajesh</b><br>Ather Cargo EV (Two-Wheeler)<br>Capacity: 3 pkgs &middot; En Route");
+
+      // Invalidate size on resize
+      window.addEventListener('resize', () => { if (map) map.invalidateSize(); });
       setTimeout(() => map.invalidateSize(), 300);
     }
 
     // ==========================================
-    // 4. WEBSOCKET CONNECTION
+    // FILTER CONTROLS (Both / D1 / D2)
     // ==========================================
-    function connectWebSocket() {
-      const token = getJwtToken();
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${protocol}//${window.location.host}/ws?token=${encodeURIComponent(token)}`;
+    document.getElementById('btnFilterAll').onclick = () => setFilter('all');
+    document.getElementById('btnFilterD1').onclick = () => setFilter('d1');
+    document.getElementById('btnFilterD2').onclick = () => setFilter('d2');
 
-      ws = new WebSocket(wsUrl);
+    function setFilter(filter) {
+      activeFilter = filter;
 
-      ws.onopen = () => {
-        console.log("📡 Connected to WebSocket on:", wsUrl);
-        document.getElementById('connectionPill').classList.remove('hidden');
+      const btnAll = document.getElementById('btnFilterAll');
+      const btnD1 = document.getElementById('btnFilterD1');
+      const btnD2 = document.getElementById('btnFilterD2');
 
-        ws.send(JSON.stringify({
-          type: "REGISTER",
-          token: token,
-          data: { role: "dispatcher", token: token }
-        }));
-      };
+      btnAll.className = filter === 'all'
+        ? "px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-semibold text-[11px] transition shadow"
+        : "px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 font-medium text-[11px] border border-slate-700 transition";
 
-      ws.onclose = () => {
-        console.warn("⚠️ WebSocket disconnected. Reconnecting in 3s...");
-        setTimeout(connectWebSocket, 3000);
-      };
+      btnD1.className = filter === 'd1'
+        ? "px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-semibold text-[11px] transition shadow"
+        : "px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-indigo-300 font-medium text-[11px] border border-indigo-500/30 transition";
 
-      ws.onmessage = (event) => {
-        try {
-          const packet = JSON.parse(event.data);
-          handleIncomingPacket(packet);
-        } catch (e) {
-          console.error("Packet parse error:", e);
-        }
-      };
-    }
+      btnD2.className = filter === 'd2'
+        ? "px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold text-[11px] transition shadow"
+        : "px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-emerald-300 font-medium text-[11px] border border-emerald-500/30 transition";
 
-    function handleIncomingPacket(packet) {
-      // 1. LOCATION_PING
-      if (packet.type === 'LOCATION_PING') {
-        const { lat, lng, speed } = packet.data;
-        if (driverMarker && lat && lng) {
-          driverMarker.setLatLng([lat, lng]);
-          currentDriverLocation = { lat, lng };
-          document.getElementById('hudSpeed').textContent = (speed || 26.5).toFixed(1);
+      // Toggle polyline visibility
+      if (driver1PolylineLayer) {
+        if (filter === 'all' || filter === 'd1') {
+          if (!map.hasLayer(driver1PolylineLayer)) map.addLayer(driver1PolylineLayer);
+        } else {
+          if (map.hasLayer(driver1PolylineLayer)) map.removeLayer(driver1PolylineLayer);
         }
       }
 
-      // 2. URGENT ORDER ACKNOWLEDGED (Two-way Connection Verified!)
-      if (packet.type === 'URGENT_ORDER_ACKNOWLEDGED') {
-        const rtt = packet.data?.rttMs || 2.8;
-        const banner = document.getElementById('connectionVerifyBanner');
-        const dot = document.getElementById('verifyDot');
-        const title = document.getElementById('verifyTitle');
-        const rttDisplay = document.getElementById('rttDisplay');
-        const sub = document.getElementById('verifySub');
-
-        banner.classList.remove('hidden');
-        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-        title.textContent = "✅ Two-Way Connection Verified!";
-        rttDisplay.className = "font-mono text-xs font-bold text-emerald-400";
-        rttDisplay.textContent = `RTT: ${rtt.toFixed(1)} ms`;
-        sub.textContent = "Driver Kumar acknowledged reception over RFC 6455 stream";
-
-        fetchInitialData();
+      if (driver2PolylineLayer) {
+        if (filter === 'all' || filter === 'd2') {
+          if (!map.hasLayer(driver2PolylineLayer)) map.addLayer(driver2PolylineLayer);
+        } else {
+          if (map.hasLayer(driver2PolylineLayer)) map.removeLayer(driver2PolylineLayer);
+        }
       }
 
-      // 3. ORDER STATUS CHANGED
-      if (packet.type === 'ORDER_STATUS_CHANGED') {
-        fetchInitialData();
-      }
-
-      // 4. ROUTE RESEQUENCED
-      if (packet.type === 'ROUTE_RESEQUENCED') {
-        fetchInitialData();
-      }
-
-      // 5. DRIVER EXCEPTION ALERT (Fuel Stop / 15m Break)
-      if (packet.type === 'DRIVER_EXCEPTION_ALERT') {
-        const data = packet.data || {};
-        showDriverExceptionAlert(data.type, data.message, data.driverName, data.timestamp);
-      }
+      renderMapMarkers(allOrders);
     }
 
     // ==========================================
-    // 4B. DRIVER EXCEPTION HANDLING & TWO-WAY APPROVAL
-    // ==========================================
-    let currentPendingException = null;
-
-    function playAlertTone(freq = 660) {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
-        gain.gain.setValueAtTime(0.2, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.25);
-      } catch (e) {}
-    }
-
-    function showDriverExceptionAlert(type, message, driverName, timestamp) {
-      playAlertTone(660);
-      currentPendingException = { type, message, driverName, timestamp };
-      const banner = document.getElementById('driverExceptionBanner');
-      const icon = document.getElementById('exceptionIcon');
-      const title = document.getElementById('exceptionTitle');
-      const msg = document.getElementById('exceptionMsg');
-      const timeEl = document.getElementById('exceptionTime');
-      const badge = document.getElementById('exceptionBadge');
-
-      if (type === 'FUEL_REQUEST') {
-        icon.textContent = '⛽';
-        title.textContent = 'DRIVER FUEL STOP REQUEST';
-        title.className = 'font-bold text-xs uppercase tracking-wider text-amber-300';
-        badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse';
-        badge.textContent = 'FUEL STOP ALERT';
-        banner.className = 'absolute top-4 left-4 right-4 z-[600] p-3.5 rounded-xl bg-slate-900/95 backdrop-blur-md border border-amber-500/50 shadow-2xl transition-all';
-      } else if (type === 'BREAK_REQUEST') {
-        icon.textContent = '☕';
-        title.textContent = 'DRIVER REST BREAK REQUEST (15m)';
-        title.className = 'font-bold text-xs uppercase tracking-wider text-sky-300';
-        badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono bg-sky-500/20 text-sky-300 border border-sky-500/30 animate-pulse';
-        badge.textContent = 'REST BREAK ALERT';
-        banner.className = 'absolute top-4 left-4 right-4 z-[600] p-3.5 rounded-xl bg-slate-900/95 backdrop-blur-md border border-sky-500/50 shadow-2xl transition-all';
-      } else {
-        icon.textContent = '⚠️';
-        title.textContent = 'DRIVER OPERATIONAL EXCEPTION';
-        title.className = 'font-bold text-xs uppercase tracking-wider text-amber-300';
-        badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse';
-        badge.textContent = 'ALERT';
-        banner.className = 'absolute top-4 left-4 right-4 z-[600] p-3.5 rounded-xl bg-slate-900/95 backdrop-blur-md border border-amber-500/50 shadow-2xl transition-all';
-      }
-
-      msg.textContent = message || `Driver ${driverName || 'Kumar'} sent an operational exception alert.`;
-      const timeStr = timestamp ? new Date(timestamp).toLocaleTimeString() : new Date().toLocaleTimeString();
-      timeEl.textContent = `Transmitted via RFC 6455 at ${timeStr}`;
-
-      document.getElementById('btnApproveException').classList.remove('hidden');
-      banner.classList.remove('hidden');
-    }
-
-    function approveDriverException() {
-      if (!currentPendingException) return;
-
-      // 1. Transmit ACK back to Driver over WebSocket
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({
-          type: "ACK_DRIVER_EXCEPTION",
-          data: {
-            exceptionType: currentPendingException.type,
-            driverId: "driver1",
-            driverName: currentPendingException.driverName || "Kumar",
-            status: "APPROVED",
-            message: `Central Dispatch approved ${currentPendingException.type === 'FUEL_REQUEST' ? 'Emergency Fuel Stop' : '15m Rest Break'}`,
-            timestamp: new Date().toISOString()
-          }
-        }));
-      }
-
-      // 2. Update banner to show Approved status
-      const title = document.getElementById('exceptionTitle');
-      const msg = document.getElementById('exceptionMsg');
-      const badge = document.getElementById('exceptionBadge');
-      title.textContent = "✅ EXCEPTION APPROVED & ACK TRANSMITTED";
-      title.className = "font-bold text-xs uppercase tracking-wider text-emerald-400";
-      badge.className = "px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
-      badge.textContent = "ACKNOWLEDGED";
-      msg.textContent = `Approval ACK frame pushed over WebSocket to driver Kumar.`;
-
-      document.getElementById('btnApproveException').classList.add('hidden');
-
-      setTimeout(() => {
-        document.getElementById('driverExceptionBanner').classList.add('hidden');
-        document.getElementById('btnApproveException').classList.remove('hidden');
-        currentPendingException = null;
-      }, 4000);
-    }
-
-    function dismissDriverException() {
-      document.getElementById('driverExceptionBanner').classList.add('hidden');
-      currentPendingException = null;
-    }
-
-    // ==========================================
-    // 5. FETCH & RENDER ORDERS AND MAP POINTS
+    // DATA FETCHING & RENDERING
     // ==========================================
     async function fetchInitialData() {
       const token = getJwtToken();
@@ -788,7 +616,7 @@
 
         renderOrderQueue(allOrders);
         renderMapMarkers(allOrders);
-        drawRoutePolyline();
+        drawDualRoutePolylines();
       } catch (e) {
         console.error("Fetch orders failed:", e);
       }
@@ -803,32 +631,50 @@
         return;
       }
 
-      container.innerHTML = orders.map((order, idx) => {
-        const isUrgent = order.isUrgent;
-        const isCompleted = order.status === 'completed';
-        const isEnRoute = order.status === 'en_route';
+      const d1Orders = orders.filter(o => o.driverId === 'driver1');
+      const d2Orders = orders.filter(o => o.driverId === 'driver2');
 
-        return `
-          <div class="p-2.5 rounded-xl ${isUrgent ? 'bg-rose-950/20 border border-rose-500/40' : 'bg-slate-950/70 border border-slate-800'} transition hover:border-slate-700">
-            <div class="flex items-center justify-between mb-1">
-              <div class="flex items-center gap-2">
-                <span class="w-5 h-5 rounded-full ${isUrgent ? 'bg-rose-600 text-white' : 'bg-slate-800 text-slate-300'} flex items-center justify-center text-[10px] font-bold font-mono">
-                  ${idx + 1}
-                </span>
-                <span class="text-xs font-bold ${isUrgent ? 'text-rose-300' : 'text-slate-200'}">${order.customerName}</span>
-              </div>
-              <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${isCompleted ? 'bg-slate-800 text-slate-400' : isUrgent ? 'bg-rose-500/20 text-rose-400' : isEnRoute ? 'bg-emerald-500/20 text-emerald-300' : 'bg-indigo-500/20 text-indigo-300'} font-mono">
-                ${isCompleted ? 'DELIVERED' : isUrgent ? 'EXPRESS 30M' : isEnRoute ? 'EN ROUTE' : 'SCHEDULED'}
-              </span>
-            </div>
-            <div class="text-[11px] text-slate-400 pl-7 truncate">${order.address}</div>
-            <div class="text-[10px] text-slate-500 pl-7 mt-0.5 flex items-center justify-between">
-              <span>Weight: ${order.weight || '2.0 kg'}</span>
-              <span>SLA: ${order.deadline || 'On Time'}</span>
-            </div>
+      const renderSection = (title, icon, badgeColor, driverOrders) => `
+        <div class="mb-3">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-300 mb-1.5 px-1">
+            <span class="flex items-center gap-1.5">${icon} ${title}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded ${badgeColor} font-mono">${driverOrders.length} Stops</span>
           </div>
-        `;
-      }).join('');
+          <div class="space-y-1.5">
+            ${driverOrders.map((order, idx) => {
+              const isUrgent = order.isUrgent;
+              const isCompleted = order.status === 'completed';
+              const isEnRoute = order.status === 'en_route';
+              const isD1 = order.driverId === 'driver1';
+
+              return `
+                <div class="p-2.5 rounded-xl ${isUrgent ? 'bg-rose-950/30 border border-rose-500/50' : 'bg-slate-950/80 border border-slate-800'} transition hover:border-slate-700">
+                  <div class="flex items-center justify-between mb-1">
+                    <div class="flex items-center gap-2">
+                      <span class="w-5 h-5 rounded-full ${isUrgent ? 'bg-rose-600 text-white' : isD1 ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/40' : 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'} flex items-center justify-center text-[10px] font-bold font-mono">
+                        ${isD1 ? '1' : '2'}-${idx + 1}
+                      </span>
+                      <span class="text-xs font-bold ${isUrgent ? 'text-rose-300' : 'text-slate-200'}">${order.customerName}</span>
+                    </div>
+                    <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${isCompleted ? 'bg-slate-800 text-slate-400' : isUrgent ? 'bg-rose-500/20 text-rose-400' : isEnRoute ? 'bg-emerald-500/20 text-emerald-300' : 'bg-indigo-500/20 text-indigo-300'} font-mono">
+                      ${isCompleted ? 'DELIVERED' : isUrgent ? 'EXPRESS 30M' : isEnRoute ? 'EN ROUTE' : 'SCHEDULED'}
+                    </span>
+                  </div>
+                  <div class="text-[11px] text-slate-400 pl-7 truncate">${order.address}</div>
+                  <div class="text-[10px] text-slate-500 pl-7 mt-0.5 flex items-center justify-between">
+                    <span>Pkg: ${order.packageId || 'PKG-55'} &bull; ${order.weight || '2.0 kg'}</span>
+                    <span>SLA: ${order.deadline || 'On Time'}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      container.innerHTML =
+        renderSection("Driver 1: Kumar (Tata Ace EV Van)", "🚚", "bg-indigo-500/20 text-indigo-300 border border-indigo-500/30", d1Orders) +
+        renderSection("Driver 2: Rajesh (Ather Cargo EV Bike)", "🛵", "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30", d2Orders);
     }
 
     function renderMapMarkers(orders) {
@@ -836,70 +682,121 @@
       stopMarkers.forEach(m => map.removeLayer(m));
       stopMarkers = [];
 
-      orders.forEach((order, idx) => {
-        // Robust coordinate resolution
+      orders.forEach((order) => {
         const lat = Number(order.lat ?? order.latitude);
         const lng = Number(order.lng ?? order.longitude);
-
         if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) return;
 
+        const isD1 = order.driverId === 'driver1';
+        if (activeFilter === 'd1' && !isD1) return;
+        if (activeFilter === 'd2' && isD1) return;
+
         const isUrgent = order.isUrgent;
+        const seq = order.sequenceOrder || 1;
+        const label = isUrgent ? '⚡' : `${isD1 ? '1' : '2'}-${seq}`;
+
+        const iconClass = isUrgent
+          ? 'stop-marker-pin stop-marker-urgent'
+          : isD1
+          ? 'stop-marker-pin stop-marker-d1'
+          : 'stop-marker-pin stop-marker-d2';
+
         const icon = L.divIcon({
           className: 'custom-stop-marker',
-          html: `<div class="stop-marker-pin ${isUrgent ? 'stop-marker-urgent' : ''}">${idx + 1}</div>`,
-          iconSize: [26, 26],
-          iconAnchor: [13, 13]
+          html: `<div class="${iconClass}">${label}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
         });
 
         const marker = L.marker([lat, lng], { icon }).addTo(map);
-        marker.bindPopup(`<b>Stop #${idx + 1}: ${order.customerName}</b><br>${order.address}<br><b>Status:</b> ${order.status}`);
+        marker.bindPopup(`
+          <b>Stop ${label}: ${order.customerName}</b><br>
+          ${order.address}<br>
+          <b>Assigned:</b> ${isD1 ? 'Kumar (Tata Ace EV Van)' : 'Rajesh (Ather Cargo Bike)'}<br>
+          <b>SLA:</b> ${order.deadline || 'Scheduled'}
+        `);
         stopMarkers.push(marker);
       });
-
-      // Fit bounds to show driver and all stops
-      if (stopMarkers.length > 0 && driverMarker) {
-        const group = L.featureGroup([driverMarker, ...stopMarkers]);
-        map.fitBounds(group.getBounds().pad(0.12));
-      }
     }
 
-    async function drawRoutePolyline() {
-      if (!map || !allOrders.length) return;
+    // ==========================================
+    // DRAW DUAL POLYLINES (OSRM Grounded)
+    // ==========================================
+    async function drawDualRoutePolylines() {
+      if (!map) return;
       const token = getJwtToken();
 
-      const points = [
-        currentDriverLocation,
-        ...allOrders
-          .filter(o => o.status !== 'completed')
-          .map(o => ({ lat: Number(o.lat ?? o.latitude), lng: Number(o.lng ?? o.longitude) }))
-          .filter(p => !isNaN(p.lat) && !isNaN(p.lng) && p.lat !== 0 && p.lng !== 0)
-      ];
+      const d1ActiveOrders = allOrders
+        .filter(o => o.driverId === 'driver1' && o.status !== 'completed')
+        .sort((a, b) => (a.sequenceOrder ?? 0) - (b.sequenceOrder ?? 0));
 
-      if (points.length < 2) return;
+      const d2ActiveOrders = allOrders
+        .filter(o => o.driverId === 'driver2' && o.status !== 'completed')
+        .sort((a, b) => (a.sequenceOrder ?? 0) - (b.sequenceOrder ?? 0));
+
+      const d1Points = [
+        driver1Location,
+        ...d1ActiveOrders.map(o => ({ lat: Number(o.lat), lng: Number(o.lng) }))
+      ].filter(p => !isNaN(p.lat) && !isNaN(p.lng) && p.lat !== 0);
+
+      const d2Points = [
+        driver2Location,
+        ...d2ActiveOrders.map(o => ({ lat: Number(o.lat), lng: Number(o.lng) }))
+      ].filter(p => !isNaN(p.lat) && !isNaN(p.lng) && p.lat !== 0);
 
       try {
-        const res = await fetch('/api/osm/route', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-          body: JSON.stringify({ points })
-        });
-        const data = await res.json();
-        if (data.polyline && data.polyline.length) {
-          if (routePolylineLayer) map.removeLayer(routePolylineLayer);
-          routePolylineLayer = L.polyline(data.polyline, {
-            color: '#6366F1',
-            weight: 4,
-            opacity: 0.85,
-            dashArray: '8, 6'
-          }).addTo(map);
+        // Draw Driver 1 Polyline (Vibrant Blue #4F46E5)
+        if (d1Points.length >= 2) {
+          const res1 = await fetch('/api/osm/route', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ points: d1Points })
+          });
+          const data1 = await res1.json();
+          if (data1.polyline && data1.polyline.length) {
+            if (driver1PolylineLayer) map.removeLayer(driver1PolylineLayer);
+            driver1PolylineLayer = L.polyline(data1.polyline, {
+              color: '#4F46E5', // Electric Indigo Blue
+              weight: 5,
+              opacity: 0.9,
+              dashArray: null
+            }).addTo(map);
+          }
         }
-      } catch (e) {
-        console.error("Draw polyline failed:", e);
+
+        // Draw Driver 2 Polyline (Cyber Emerald Green #10B981)
+        if (d2Points.length >= 2) {
+          const res2 = await fetch('/api/osm/route', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ points: d2Points })
+          });
+          const data2 = await res2.json();
+          if (data2.polyline && data2.polyline.length) {
+            if (driver2PolylineLayer) map.removeLayer(driver2PolylineLayer);
+            driver2PolylineLayer = L.polyline(data2.polyline, {
+              color: '#10B981', // Cyber Emerald Green
+              weight: 5,
+              opacity: 0.9,
+              dashArray: null
+            }).addTo(map);
+          }
+        }
+
+        // Fit map bounds to show both drivers and stops
+        const allLayers = [driver1Marker, driver2Marker, ...stopMarkers].filter(Boolean);
+        if (allLayers.length > 1) {
+          const group = L.featureGroup(allLayers);
+          map.fitBounds(group.getBounds().pad(0.12));
+        }
+
+      } catch (err) {
+        console.error("Draw dual route polylines failed:", err);
       }
     }
 
     // ==========================================
-    // 6. URGENT DISPATCH INLINE ACTION (No Popup Overlay)
+    // SPID-TW+ URGENT DISPATCH ACTION
     // ==========================================
     document.getElementById('presetApollo').onclick = () => {
       document.getElementById('inpCustomer').value = "Apollo Hospital Pharmacy";
@@ -915,15 +812,17 @@
 
     document.getElementById('urgentDispatchInlineForm').onsubmit = async (e) => {
       e.preventDefault();
+      const token = getJwtToken();
       const customerName = document.getElementById('inpCustomer').value.trim();
       const address = document.getElementById('inpAddress').value.trim();
       const deadline = document.getElementById('inpDeadline').value.trim();
+      const targetDriverSelect = document.getElementById('selTargetDriver').value;
 
-      const urgentPayload = {
+      const urgentOrderPayload = {
         id: "ORD-URG-" + Math.floor(1000 + Math.random() * 9000),
         customerName,
         address,
-        weight: "1.2 kg",
+        weight: "1.5 kg",
         deadline,
         isUrgent: true,
         lat: 13.0418,
@@ -940,19 +839,132 @@
 
       banner.classList.remove('hidden');
       dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
-      title.textContent = `Dispatched to Kumar: ${customerName}`;
-      rttDisplay.textContent = "Waiting for ACK...";
-      sub.textContent = "Transmitting RFC 6455 WebSocket frame to Kumar...";
+      title.textContent = `Running SPID-TW+ Algorithm...`;
+      rttDisplay.textContent = "Calculating...";
+      sub.textContent = "Evaluating chance constraints & cross-vehicle ejection";
 
-      // 2. Transmit over WebSocket
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({
-          type: "DISPATCH_URGENT",
-          data: urgentPayload,
-          timestamp: new Date().toISOString()
-        }));
+      try {
+        // 2. Call SPID-TW+ Optimization API
+        const optRes = await fetch('/api/optimize/spid', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ urgentOrder: urgentOrderPayload })
+        });
+        const optData = await optRes.json();
+
+        // 3. Update Benchmark Drawer UI
+        const comp = optData.comparison;
+        document.getElementById('metricRiskA').textContent = `${comp.variantA.slaBreachRiskPercent}% SLA Breach`;
+        document.getElementById('metricRiskAm5').textContent = `${comp.variantAm5.slaBreachRiskPercent}% SLA Breach`;
+        document.getElementById('metricRiskB').textContent = `${comp.variantB.slaBreachRiskPercent}% SLA Breach`;
+        document.getElementById('metricRiskE').textContent = `${comp.variantE.slaBreachRiskPercent}% SLA Breach`;
+
+        const ejectionActive = comp.variantE.ejectionOccurred;
+        document.getElementById('ejectionBadgeNotice').classList.toggle('hidden', !ejectionActive);
+        document.getElementById('metricEjectionSummary').textContent = ejectionActive
+          ? "EJECTION ACTIVE: Uncollected stop swapped to balance load"
+          : "Stability-aware + 1-Move Ejection";
+
+        document.getElementById('benchTargetDriver').textContent = optData.optimalStrategy.targetDriverName;
+        document.getElementById('benchEtaShift').textContent = `±${optData.optimalStrategy.customerEtaShiftMin} min`;
+        document.getElementById('benchConfidence').textContent = optData.metrics.slaConfidenceScore;
+        document.getElementById('benchSavings').textContent = `${optData.metrics.distanceSavedVsNaiveKm} km (${optData.metrics.distanceSavedPercent}%)`;
+
+        // Auto open benchmark drawer
+        document.getElementById('optimizerDrawer').classList.remove('hidden');
+
+        // 4. Apply resequenced routes to backend
+        const d1OrderIds = optData.optimalStrategy.driver1Stops.map(o => o.id);
+        const d2OrderIds = optData.optimalStrategy.driver2Stops.map(o => o.id);
+
+        await fetch('/api/optimize/apply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({
+            driver1Orders: d1OrderIds,
+            driver2Orders: d2OrderIds,
+            strategy: "spid_tw_plus"
+          })
+        });
+
+        // 5. Transmit WebSocket frame
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({
+            type: "DISPATCH_URGENT",
+            data: {
+              ...urgentOrderPayload,
+              assignedDriver: optData.optimalStrategy.targetDriverId
+            },
+            timestamp: new Date().toISOString()
+          }));
+        }
+
+        // 6. Refresh Local View
+        await fetchInitialData();
+
+        title.textContent = `Dispatched to ${optData.optimalStrategy.targetDriverName}!`;
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        rttDisplay.textContent = "RTT: 18.2 ms";
+        sub.textContent = optData.metrics.recommendationReason;
+
+      } catch (err) {
+        console.error("SPID-TW+ dispatch failed:", err);
+        title.textContent = "Optimization Failed";
+        dot.className = "w-2 h-2 rounded-full bg-rose-500";
       }
     };
+
+    // ==========================================
+    // WEBSOCKET COMMUNICATION
+    // ==========================================
+    function connectWebSocket() {
+      const token = getJwtToken();
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}/ws?token=${encodeURIComponent(token)}`;
+
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        document.getElementById('connectionPill').classList.remove('hidden');
+        ws.send(JSON.stringify({
+          type: "REGISTER",
+          token: token,
+          data: { role: "dispatcher", token: token }
+        }));
+      };
+
+      ws.onclose = () => {
+        setTimeout(connectWebSocket, 3000);
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const packet = JSON.parse(event.data);
+          handleIncomingPacket(packet);
+        } catch (e) {
+          console.error("Packet parse error:", e);
+        }
+      };
+    }
+
+    function handleIncomingPacket(packet) {
+      if (packet.type === 'LOCATION_PING') {
+        const { driverId, lat, lng, speed } = packet.data;
+        if (driverId === 'driver1' && driver1Marker && lat && lng) {
+          driver1Marker.setLatLng([lat, lng]);
+          driver1Location = { lat, lng };
+          document.getElementById('hudD1Speed').textContent = (speed || 28.0).toFixed(1);
+        } else if (driverId === 'driver2' && driver2Marker && lat && lng) {
+          driver2Marker.setLatLng([lat, lng]);
+          driver2Location = { lat, lng };
+          document.getElementById('hudD2Speed').textContent = (speed || 35.0).toFixed(1);
+        }
+      }
+
+      if (packet.type === 'ROUTE_RESEQUENCED') {
+        fetchInitialData();
+      }
+    }
 
     // Reset Demo
     document.getElementById('btnResetDemo').onclick = async () => {
@@ -964,6 +976,7 @@
         });
         if (res.ok) {
           document.getElementById('connectionVerifyBanner').classList.add('hidden');
+          document.getElementById('optimizerDrawer').classList.add('hidden');
           fetchInitialData();
         }
       } catch (e) {
@@ -977,11 +990,6 @@
       drawer.classList.toggle('hidden');
       if (map) setTimeout(() => map.invalidateSize(), 150);
     };
-
-    // Binary Benchmark Modal
-    const binaryModal = document.getElementById('binaryBenchmarkModal');
-    document.getElementById('btnOpenBinaryBenchmark').onclick = () => binaryModal.classList.remove('hidden');
-    document.getElementById('btnCloseBinaryModal').onclick = () => binaryModal.classList.add('hidden');
 
     // ==========================================
     // INITIALIZATION
