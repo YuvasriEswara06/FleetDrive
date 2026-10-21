@@ -320,10 +320,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // 2. Fetch all orders
       const orders = await storage.getOrders();
 
-      // 3. Resolve Urgent Order
+      // 3. Resolve Urgent Order & Live Geocode Address
       let targetUrgentOrder = urgentOrder;
       if (!targetUrgentOrder && urgentOrderId) {
         targetUrgentOrder = orders.find((o) => o.id === urgentOrderId);
+      }
+
+      if (targetUrgentOrder && targetUrgentOrder.address) {
+        const addrLower = targetUrgentOrder.address.toLowerCase();
+        const isDefaultCoords = targetUrgentOrder.lat === 13.0418 && targetUrgentOrder.lng === 80.2341;
+        const isPanagal = addrLower.includes("panagal") || addrLower.includes("t. nagar") || addrLower.includes("t nagar");
+        if (!targetUrgentOrder.lat || !targetUrgentOrder.lng || (isDefaultCoords && !isPanagal)) {
+          try {
+            const geo = await geocodeAddress(targetUrgentOrder.address);
+            targetUrgentOrder.lat = geo.lat;
+            targetUrgentOrder.lng = geo.lng;
+          } catch (e) {
+            console.warn("[SPID Geocode fallback]:", e);
+          }
+        }
       }
 
       // 4. Run Full SPID-TW+ Multi-Vehicle Optimization & 4-Way Benchmark

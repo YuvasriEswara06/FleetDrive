@@ -35,8 +35,22 @@ const CHENNAI_OFFLINE_CACHE: Record<string, LatLng> = {
   omr: { lat: 12.9348, lng: 80.2312 },
   thoraipakkam: { lat: 12.9348, lng: 80.2312 },
   "t. nagar": { lat: 13.0418, lng: 80.2341 },
+  "panagal park": { lat: 13.0418, lng: 80.2341 },
+  apollo: { lat: 13.0418, lng: 80.2341 },
   guindy: { lat: 13.0067, lng: 80.203 },
   adyar: { lat: 13.0012, lng: 80.2565 },
+  alwarpet: { lat: 13.0335, lng: 80.2505 },
+  kauvery: { lat: 13.0335, lng: 80.2505 },
+  nungambakkam: { lat: 13.0569, lng: 80.2425 },
+  kodambakkam: { lat: 13.0519, lng: 80.2241 },
+  mandaveli: { lat: 13.0250, lng: 80.2600 },
+  kotturpuram: { lat: 13.0180, lng: 80.2400 },
+  saidapet: { lat: 13.0210, lng: 80.2230 },
+  tambaram: { lat: 12.9249, lng: 80.1000 },
+  porur: { lat: 13.0382, lng: 80.1565 },
+  marina: { lat: 13.0500, lng: 80.2824 },
+  egmore: { lat: 13.0732, lng: 80.2609 },
+  royapettah: { lat: 13.0537, lng: 80.2642 },
 };
 
 /**
