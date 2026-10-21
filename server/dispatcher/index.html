@@ -477,15 +477,27 @@
     document.getElementById('btnThemeToggle').onclick = toggleTheme;
 
     // ==========================================
-    // AUTHENTICATION CHECK
+    // AUTHENTICATION CHECK & AUTO DISPATCHER LOGIN
     // ==========================================
-    function checkAuth() {
-      const token = localStorage.getItem('fleetdrive_token');
+    async function ensureDispatcherAuth() {
+      let token = localStorage.getItem('fleetdrive_token');
       if (!token) {
-        window.location.href = '/login';
-        return false;
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: 'dispatcher', password: 'admin123' })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            token = data.token;
+            localStorage.setItem('fleetdrive_token', token);
+          }
+        } catch (e) {
+          console.error("Auto dispatcher auth failed:", e);
+        }
       }
-      return true;
+      return !!token;
     }
 
     function getJwtToken() {
@@ -494,7 +506,7 @@
 
     document.getElementById('btnSignOut').onclick = () => {
       localStorage.removeItem('fleetdrive_token');
-      window.location.href = '/login';
+      location.reload();
     };
 
     // ==========================================
@@ -994,9 +1006,10 @@
     // ==========================================
     // INITIALIZATION
     // ==========================================
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       initTheme();
-      if (checkAuth()) {
+      const authenticated = await ensureDispatcherAuth();
+      if (authenticated) {
         initMap();
         fetchInitialData();
         connectWebSocket();
