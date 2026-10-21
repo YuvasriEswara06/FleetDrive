@@ -568,7 +568,8 @@ export async function executeSpidVariant(
   driver1Location: LatLng,
   driver2Location: LatLng,
   d1ExistingOrders: Order[],
-  d2ExistingOrders: Order[]
+  d2ExistingOrders: Order[],
+  preferredDriver: "auto" | "driver1" | "driver2" = "auto"
 ): Promise<SpidStrategyResult> {
   const profile1 = HETEROGENEOUS_FLEET.driver1;
   const profile2 = HETEROGENEOUS_FLEET.driver2;
@@ -621,15 +622,19 @@ export async function executeSpidVariant(
     isUrgent: true,
   };
 
-  // 1. Direct Insertion Candidates across both drivers
+  // 1. Direct Insertion Candidates across drivers (or filtered by preferredDriver)
   const directCandidates: InsertionCandidate[] = [];
-  for (let s = 0; s <= d1Stops.length; s++) {
-    const c = evaluateCandidateInsertion(ctx1, [urgentStop], s, z, margin);
-    if (c) directCandidates.push(c);
+  if (preferredDriver === "auto" || preferredDriver === "driver1") {
+    for (let s = 0; s <= d1Stops.length; s++) {
+      const c = evaluateCandidateInsertion(ctx1, [urgentStop], s, z, margin);
+      if (c) directCandidates.push(c);
+    }
   }
-  for (let s = 0; s <= d2Stops.length; s++) {
-    const c = evaluateCandidateInsertion(ctx2, [urgentStop], s, z, margin);
-    if (c) directCandidates.push(c);
+  if (preferredDriver === "auto" || preferredDriver === "driver2") {
+    for (let s = 0; s <= d2Stops.length; s++) {
+      const c = evaluateCandidateInsertion(ctx2, [urgentStop], s, z, margin);
+      if (c) directCandidates.push(c);
+    }
   }
 
   let chosenPrimary = pickOptimalCandidate(directCandidates, weights, 1.0);
@@ -769,7 +774,8 @@ export async function optimizeHeterogeneousFleet(
   driver1Location: LatLng,
   driver2Location: LatLng,
   allOrders: Order[],
-  urgentOrder?: Order
+  urgentOrder?: Order,
+  preferredDriver: "auto" | "driver1" | "driver2" = "auto"
 ): Promise<SpidOptimizationResponse> {
   const d1Orders = allOrders
     .filter((o) => o.driverId === "driver1" && o.status !== "completed")
@@ -798,10 +804,10 @@ export async function optimizeHeterogeneousFleet(
 
   // Run all 4 variants concurrently
   const [variantA, variantAm5, variantB, variantE] = await Promise.all([
-    executeSpidVariant("A", targetUrgentOrder, driver1Location, driver2Location, d1Orders, d2Orders),
-    executeSpidVariant("Am5", targetUrgentOrder, driver1Location, driver2Location, d1Orders, d2Orders),
-    executeSpidVariant("B", targetUrgentOrder, driver1Location, driver2Location, d1Orders, d2Orders),
-    executeSpidVariant("E", targetUrgentOrder, driver1Location, driver2Location, d1Orders, d2Orders),
+    executeSpidVariant("A", targetUrgentOrder, driver1Location, driver2Location, d1Orders, d2Orders, preferredDriver),
+    executeSpidVariant("Am5", targetUrgentOrder, driver1Location, driver2Location, d1Orders, d2Orders, preferredDriver),
+    executeSpidVariant("B", targetUrgentOrder, driver1Location, driver2Location, d1Orders, d2Orders, preferredDriver),
+    executeSpidVariant("E", targetUrgentOrder, driver1Location, driver2Location, d1Orders, d2Orders, preferredDriver),
   ]);
 
   const optimalStrategy = variantE;

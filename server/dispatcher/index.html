@@ -447,6 +447,7 @@
     let driver2Marker = null;
     let driver1PolylineLayer = null;
     let driver2PolylineLayer = null;
+    let urgentPolylineLayer = null;
 
     let driver1Location = { lat: 13.0382, lng: 80.2466 }; // Teynampet
     let driver2Location = { lat: 13.0067, lng: 80.2575 }; // Mylapore
@@ -611,6 +612,16 @@
         }
       }
 
+      if (urgentPolylineLayer) {
+        const uOrder = allOrders.find(o => (Boolean(o.isUrgent) || String(o.id).includes('URG')) && o.status !== 'completed');
+        const showUrgent = filter === 'all' || (filter === 'd1' && uOrder?.driverId === 'driver1') || (filter === 'd2' && uOrder?.driverId === 'driver2');
+        if (showUrgent) {
+          if (!map.hasLayer(urgentPolylineLayer)) map.addLayer(urgentPolylineLayer);
+        } else {
+          if (map.hasLayer(urgentPolylineLayer)) map.removeLayer(urgentPolylineLayer);
+        }
+      }
+
       renderMapMarkers(allOrders);
     }
 
@@ -703,25 +714,45 @@
         if (activeFilter === 'd1' && !isD1) return;
         if (activeFilter === 'd2' && isD1) return;
 
-        const isUrgent = order.isUrgent;
+        const isUrgent = Boolean(order.isUrgent) || String(order.id).includes('URG');
         const seq = order.sequenceOrder || 1;
-        const label = isUrgent ? '⚡' : `${isD1 ? '1' : '2'}-${seq}`;
+        const label = isUrgent ? '⚡ URG' : `${isD1 ? '1' : '2'}-${seq}`;
 
-        const iconClass = isUrgent
-          ? 'stop-marker-pin stop-marker-urgent'
-          : isD1
-          ? 'stop-marker-pin stop-marker-d1'
-          : 'stop-marker-pin stop-marker-d2';
+        const iconHtml = isUrgent
+          ? `
+            <div class="relative flex items-center justify-center">
+              <div class="absolute w-12 h-12 rounded-full animate-ping" style="background-color: rgba(220, 20, 60, 0.45);"></div>
+              <div class="w-9 h-9 rounded-full border-2 border-white shadow-2xl z-10 flex items-center justify-center font-extrabold text-[10px] text-white tracking-tighter" style="background-color: #DC143C; box-shadow: 0 0 16px rgba(220, 20, 60, 0.9);">
+                ⚡ URG
+              </div>
+            </div>
+          `
+          : `
+            <div class="stop-marker-pin ${isD1 ? 'stop-marker-d1' : 'stop-marker-d2'}">
+              ${label}
+            </div>
+          `;
 
         const icon = L.divIcon({
           className: 'custom-stop-marker',
-          html: `<div class="${iconClass}">${label}</div>`,
-          iconSize: [28, 28],
-          iconAnchor: [14, 14]
+          html: iconHtml,
+          iconSize: isUrgent ? [44, 44] : [28, 28],
+          iconAnchor: isUrgent ? [22, 22] : [14, 14]
         });
 
-        const marker = L.marker([lat, lng], { icon }).addTo(map);
-        marker.bindPopup(`
+        const marker = L.marker([lat, lng], { icon, zIndexOffset: isUrgent ? 1000 : 0 }).addTo(map);
+        marker.bindPopup(isUrgent ? `
+          <div class="p-1">
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold text-white shadow-sm" style="background-color: #DC143C;">🚨 EXPRESS URGENT ORDER</span>
+            <div class="font-extrabold text-sm text-slate-900 mt-1">${order.customerName}</div>
+            <div class="text-xs text-slate-600 mt-0.5">${order.address}</div>
+            <div class="text-xs font-semibold mt-1.5 flex items-center gap-1" style="color: #DC143C;">
+              <span>Integrated into:</span>
+              <span class="underline font-bold">${isD1 ? 'Kumar (D1 Tata Ace EV Van)' : 'Rajesh (D2 Ather Cargo Bike)'}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 font-mono mt-0.5">SLA Window: ${order.deadline || '30 MINS (EXPRESS)'}</div>
+          </div>
+        ` : `
           <b>Stop ${label}: ${order.customerName}</b><br>
           ${order.address}<br>
           <b>Assigned:</b> ${isD1 ? 'Kumar (Tata Ace EV Van)' : 'Rajesh (Ather Cargo Bike)'}<br>
@@ -795,8 +826,68 @@
           }
         }
 
-        // Fit map bounds to show both drivers and stops
-        const allLayers = [driver1Marker, driver2Marker, ...stopMarkers].filter(Boolean);
+        // Draw Urgent Route Corridor in Crimson Red (#DC143C)
+        const urgentOrder = allOrders.find(o => (Boolean(o.isUrgent) || String(o.id).includes('URG')) && o.status !== 'completed');
+        if (urgentPolylineLayer) {
+          map.removeLayer(urgentPolylineLayer);
+          urgentPolylineLayer = null;
+        }
+
+        if (urgentOrder) {
+          const uDriverId = urgentOrder.driverId;
+          const targetOrders = (uDriverId === 'driver1' ? d1ActiveOrders : d2ActiveOrders);
+          const urgentIdx = targetOrders.findIndex(o => o.id === urgentOrder.id);
+
+          if (urgentIdx !== -1) {
+            const prevPt = urgentIdx === 0
+              ? (uDriverId === 'driver1' ? driver1Location : driver2Location)
+              : { lat: Number(targetOrders[urgentIdx - 1].lat), lng: Number(targetOrders[urgentIdx - 1].lng) };
+
+            const urgentPt = { lat: Number(urgentOrder.lat), lng: Number(urgentOrder.lng) };
+            const urgentLegPoints = [prevPt, urgentPt];
+
+            if (urgentIdx < targetOrders.length - 1) {
+              urgentLegPoints.push({
+                lat: Number(targetOrders[urgentIdx + 1].lat),
+                lng: Number(targetOrders[urgentIdx + 1].lng)
+              });
+            }
+
+            if (urgentLegPoints.length >= 2) {
+              try {
+                const resU = await fetch('/api/osm/route', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                  body: JSON.stringify({ points: urgentLegPoints })
+                });
+                const dataU = await resU.json();
+                if (dataU.polyline && dataU.polyline.length) {
+                  urgentPolylineLayer = L.polyline(dataU.polyline, {
+                    color: '#DC143C', // Pure Crimson Red
+                    weight: 7,
+                    opacity: 0.95,
+                    dashArray: '8, 6',
+                    lineCap: 'round',
+                    lineJoin: 'round'
+                  }).addTo(map);
+
+                  urgentPolylineLayer.bindPopup(`
+                    <div class="p-1 font-sans text-xs">
+                      <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold text-white shadow-sm" style="background-color: #DC143C;">⚡ SPID-TW+ URGENT CORRIDOR</span>
+                      <div class="font-bold text-slate-800 text-xs mt-1">Express Insertion Leg</div>
+                      <div class="text-[11px] text-slate-600">Integrated directly into ${uDriverId === 'driver1' ? 'Kumar (Tata Ace EV Van)' : 'Rajesh (Ather Cargo Bike)'}'s route.</div>
+                    </div>
+                  `);
+                }
+              } catch (uErr) {
+                console.warn("Could not render urgent crimson polyline segment:", uErr);
+              }
+            }
+          }
+        }
+
+        // Fit map bounds to show both drivers, stops, and urgent route
+        const allLayers = [driver1Marker, driver2Marker, ...stopMarkers, urgentPolylineLayer].filter(Boolean);
         if (allLayers.length > 1) {
           const group = L.featureGroup(allLayers);
           map.fitBounds(group.getBounds().pad(0.12));
@@ -856,15 +947,30 @@
       sub.textContent = "Evaluating chance constraints & cross-vehicle ejection";
 
       try {
-        // 2. Call SPID-TW+ Optimization API
+        // 2. Call SPID-TW+ Optimization API (pure mathematical decision in Auto mode)
         const optRes = await fetch('/api/optimize/spid', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-          body: JSON.stringify({ urgentOrder: urgentOrderPayload })
+          body: JSON.stringify({
+            urgentOrder: urgentOrderPayload,
+            preferredDriver: targetDriverSelect
+          })
         });
         const optData = await optRes.json();
 
-        // 3. Update Benchmark Drawer UI
+        // 3. Persist the urgent order with the algorithm-assigned driver
+        const chosenDriverId = optData.optimalStrategy.targetDriverId;
+        await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({
+            ...urgentOrderPayload,
+            driverId: chosenDriverId,
+            status: 'upcoming'
+          })
+        });
+
+        // 4. Update Benchmark Drawer UI
         const comp = optData.comparison;
         document.getElementById('metricRiskA').textContent = `${comp.variantA.slaBreachRiskPercent}% SLA Breach`;
         document.getElementById('metricRiskAm5').textContent = `${comp.variantAm5.slaBreachRiskPercent}% SLA Breach`;
@@ -885,7 +991,7 @@
         // Auto open benchmark drawer
         document.getElementById('optimizerDrawer').classList.remove('hidden');
 
-        // 4. Apply resequenced routes to backend
+        // 5. Apply resequenced routes to backend
         const d1OrderIds = optData.optimalStrategy.driver1Stops.map(o => o.id);
         const d2OrderIds = optData.optimalStrategy.driver2Stops.map(o => o.id);
 
@@ -899,19 +1005,19 @@
           })
         });
 
-        // 5. Transmit WebSocket frame
+        // 6. Transmit WebSocket frame
         if (ws && ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({
             type: "DISPATCH_URGENT",
             data: {
               ...urgentOrderPayload,
-              assignedDriver: optData.optimalStrategy.targetDriverId
+              assignedDriver: chosenDriverId
             },
             timestamp: new Date().toISOString()
           }));
         }
 
-        // 6. Refresh Local View
+        // 7. Refresh Local View & Redraw Polylines with Crimson Red Urgent Stop
         await fetchInitialData();
 
         title.textContent = `Dispatched to ${optData.optimalStrategy.targetDriverName}!`;

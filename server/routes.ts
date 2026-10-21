@@ -301,7 +301,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Dedicated SPID-TW+ Heterogeneous Multi-Driver Endpoint
   app.post("/api/optimize/spid", async (req, res) => {
     try {
-      const { urgentOrderId, urgentOrder } = req.body;
+      const { urgentOrderId, urgentOrder, preferredDriver = "auto" } = req.body;
 
       // 1. Resolve Driver 1 and Driver 2 Live Telemetry
       const [d1Telemetry, d2Telemetry] = await Promise.all([
@@ -331,7 +331,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         driver1Location,
         driver2Location,
         orders,
-        targetUrgentOrder
+        targetUrgentOrder,
+        preferredDriver
       );
 
       return res.json(result);
