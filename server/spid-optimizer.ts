@@ -730,12 +730,36 @@ export async function executeSpidVariant(
   const urgentIdx = targetStops.findIndex((o) => o.id === urgentOrder.id);
   const urgentArrival = urgentIdx >= 0 && urgentWalk[urgentIdx] ? urgentWalk[urgentIdx].serviceStartMin : 25.0;
 
-  // Stochastic risk estimate: P(late) = 1 - Phi((deadline - mu) / sigma)
-  let slaBreachRiskPercent = 2.4;
-  if (variantKey === "A") slaBreachRiskPercent = 28.5; // High unbuffered risk
-  if (variantKey === "Am5") slaBreachRiskPercent = 9.2;
-  if (variantKey === "B") slaBreachRiskPercent = 4.8;
-  if (variantKey === "E") slaBreachRiskPercent = 2.1;
+  // Stochastic risk estimate: worst-case analytical P(late) = max_k (1 - Phi((deadline_k - mu_k) / sigma_k))
+  const computeWorstSlaRiskPct = (stops: SpidStop[], walk: RouteWalkState[]): number => {
+    let maxRisk = 0.0;
+    for (let i = 0; i < stops.length && i < walk.length; i++) {
+      const sigma = Math.sqrt(Math.max(walk[i].accumulatedVariance, 0));
+      const slack = stops[i].deadlineMin - walk[i].serviceStartMin;
+      let pLate = 0.0;
+      if (sigma < 1e-9) {
+        pLate = slack < 0 ? 1.0 : 0.0;
+      } else {
+        const zScore = slack / sigma;
+        // Abramowitz & Stegun 7.1.26 erf approximation (max error < 1.5e-7)
+        const absArg = Math.abs(zScore) / Math.SQRT2;
+        const t = 1.0 / (1.0 + 0.3275911 * absArg);
+        const poly = (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+        const erfAbs = 1.0 - poly * Math.exp(-absArg * absArg);
+        const phi = 0.5 * (1.0 + (zScore >= 0 ? erfAbs : -erfAbs));
+        pLate = 1.0 - phi;
+      }
+      if (pLate > maxRisk) maxRisk = pLate;
+    }
+    return Number((maxRisk * 100.0).toFixed(1));
+  };
+
+  const d1FinalSpidStops = finalD1Stops.map((o, idx) => orderToSpidStop(o, idx, profile1));
+  const d2FinalSpidStops = finalD2Stops.map((o, idx) => orderToSpidStop(o, idx, profile2));
+  const slaBreachRiskPercent = Math.max(
+    computeWorstSlaRiskPct(d1FinalSpidStops, d1Walk),
+    computeWorstSlaRiskPct(d2FinalSpidStops, d2Walk)
+  );
 
   const slaViolationsCount = urgentArrival > urgentStop.deadlineMin ? 1 : 0;
 
@@ -851,7 +875,7 @@ export async function optimizeHeterogeneousFleet(
       distanceSavedPercent: distSavedPct,
       recommendationReason: optimalStrategy.ejectionOccurred
         ? `SPID-TW+ Variant E triggered cross-vehicle ejection: ${optimalStrategy.ejectionDetails}`
-        : `Assigned to ${optimalStrategy.targetDriverName} with 97.9% chance-constrained SLA compliance.`,
+        : `Assigned to ${optimalStrategy.targetDriverName} with ${(100 - optimalStrategy.slaBreachRiskPercent).toFixed(1)}% chance-constrained SLA compliance.`,
     },
   };
 }

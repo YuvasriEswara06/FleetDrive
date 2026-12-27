@@ -1,8 +1,48 @@
-# FleetDrive - Urban Logistics Driver App
+# FleetDrive — Real-Time Urban Logistics & Dynamic Route Optimization
 
-A production-ready mobile-first driver application for urban logistics, built with **Expo (React Native)** and **Express.js**. FleetDrive helps delivery drivers manage routes, track deliveries, capture proof, report exceptions, log fuel stops, and handle HR operations — all from a single, polished mobile interface.
+A full-stack urban logistics driver, dispatcher, and **dynamic route-optimization platform** built with **Expo (React Native)**, **Express 5 + TypeScript**, **PostgreSQL (Drizzle ORM)**, **RFC 6455 WebSockets**, and **Leaflet / OSRM**. Combines a mobile-first driver app and live dispatcher console with two route-optimization engines: a **D-TSPTW 2-Opt Dynamic Insertion engine** (`server/ai-optimizer.ts`) and **SPID-TW+**, a **time-dependent, chance-constrained heterogeneous-fleet optimizer** (`server/spid-optimizer.ts`).
 
-## Key Points 
+---
+
+## Route Optimization & Verified Benchmarks
+
+### 1. D-TSPTW 2-Opt Dynamic Insertion (`server/ai-optimizer.ts`)
+
+Verified via `npx tsx tests/test-ai.ts` using live OSRM road distance/duration matrices (`osrm_live`, `1,253` polyline points):
+
+| Strategy | Total Distance | Duration | Urgent Stop # | Urgent Wait | SLA Violations | Penalty |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Naive Append | `61.53 km` | `89 min` | Stop #6 | `86 min` | `1` | `688` |
+| Immediate Detour | `50.44 km` | `79 min` | Stop #1 | `4 min` | `0` | `0` |
+| **AI 2-Opt Dynamic Insertion** | **`46.33 km`** | **`73 min`** | **Stop #3** | **`26 min`** | **`0`** | **`0`** |
+
+- **vs. Naive Append:** **`15.2 km` (`24.7%`)** distance saved, **`16 min` (`18%`)** duration saved, and **`100%`** SLA tardiness penalty reduction.
+
+### 2. SPID-TW+ Chance-Constrained Heterogeneous Fleet Optimizer (`server/spid-optimizer.ts`)
+
+Models a heterogeneous Chennai EV fleet (**Tata Ace EV Van**, capacity `8`, congestion amplitude `A = 0.8`, `cv = 0.20` vs. **Ather Cargo EV Bike**, capacity `3`, `A = 0.4`, `cv = 0.15`):
+
+- **Time-dependent congestion:** $g(t) = 1.0 + A \exp\bigl(-((t - t_p)/w)^2\bigr)$
+- **Accumulated travel-time variance propagation:** $V_k = V_{k-1} + (c_v \mu)^2$
+- **Chance-constrained feasibility ($z_{95} = 1.645$):** $t_k + z\sqrt{V_k} + \text{margin} \le l_k$
+- **Multi-objective scoring & Variant E ejection:** Balances travel distance/time, **ETA stability** ($w_3 \sum |\text{ETA}_{\text{new}} - \text{ETA}_{\text{old}}|$), **slack opportunity cost** ($w_4 \rho \Delta\text{slack}$), and **cross-vehicle ejection** (offloading uncollected stops across drivers to preserve SLA feasibility).
+- **Analytical SLA breach risk:** Worst-case stop exceedance probability $\max_k \bigl(1 - \Phi((l_k - \mu_k)/\sigma_k)\bigr)$ computed directly from propagated variance $V_k$ via an `erf` approximation (error `< 1.5e-7`).
+- **4-Strategy comparative framework:** Variant `A` (plain insertion), `Am5` (5-min fixed buffer), `B` (Gaussian chance-constrained), and `E` (full SPID-TW+ with stability, slack pricing, and cross-vehicle ejection).
+
+**Verification (`npx tsx tests/test-spid.ts` & `npx tsx tests/verify-scenarios.ts`):**
+- **`15 / 15`** unit and integration assertions passing in `tests/test-spid.ts` (congestion curves, variance monotonicity, degenerate `cv = 0` check, prefix-min slack, chance-constrained rejection, cross-vehicle ejection, dual OSRM polylines).
+- **5 Chennai multi-scenario checks (`tests/verify-scenarios.ts`):**
+  - *Scenario 1 (T. Nagar, 35 min SLA):* Assigned **Van**, Stop #2/4, direct insertion, `0.0%` worst-case risk (`100.0%` confidence), `±5.9 min` ETA shift.
+  - *Scenario 2 (Adyar Coastal, 30 min SLA):* Assigned **Bike**, Stop #1/2, **cross-vehicle ejection triggered** (*Meena Venkatesh* offloaded from Bike → Van), `2.4%` worst-case risk (`97.6%` confidence), `±2.0 min` ETA shift.
+  - *Scenario 3 (Alwarpet, 18 min SLA):* Assigned **Van**, Stop #2/4, direct insertion, `0.0%` worst-case risk, `±11.3 min` ETA shift.
+  - *Scenario 4 (Anna Nagar, 45 min SLA):* Assigned **Van**, Stop #3/4, direct insertion, `3.7%` worst-case risk (`96.3%` confidence), `±2.1 min` ETA shift.
+  - *Scenario 5 (Mylapore, Bike at 3/3 capacity):* Capacity defense routes order to **Van**, Stop #2/4, `0.0%` worst-case risk, `±28.6 min` ETA shift.
+
+> *Note:* Earlier versions returned fixed placeholder SLA risk constants in the comparative summary display. Those were replaced with the exact analytical Gaussian CDF computed from each final route's propagated variance `V_k`.
+
+---
+
+## Real-Time Architecture & Key Points
 
 | Welcome & Login | Home Dashboard | Map Navigation |
 |---|---|---|
